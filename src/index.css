@@ -148,28 +148,26 @@
   will-change: clip-path;
 }
 
-@keyframes wave-drift {
-  0% {
-    transform: translateX(0);
+@keyframes hero-scroll-bob {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
   }
-  100% {
-    transform: translateX(-50%);
+  50% {
+    transform: translate3d(0, 5px, 0);
   }
 }
 
-.wave-layer-1 {
-  animation: wave-drift 18s linear infinite;
-  will-change: transform;
+.hero-scroll-cue {
+  animation: hero-scroll-bob 2.4s ease-in-out infinite;
+  will-change: transform, opacity;
 }
 
-.wave-layer-2 {
-  animation: wave-drift 13s linear infinite reverse;
-  will-change: transform;
+.portal-sun-graphic {
+  will-change: transform, opacity;
 }
 
-.wave-layer-3 {
-  animation: wave-drift 9s linear infinite;
-  will-change: transform;
+.portal-reveal-layer {
+  will-change: clip-path;
 }
 
 @keyframes hero-kinetic-drift {
@@ -540,9 +538,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .sun-figure,
-  .wave-layer-1,
-  .wave-layer-2,
-  .wave-layer-3,
+  .hero-scroll-cue,
   .loader-line,
   .loader-logo-reveal,
   .cs-minimal-motion,

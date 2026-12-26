@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { ArrowUpRight, Download } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, Download } from 'lucide-react';
 import { ASSETS, EVENT_TARGET_TIMESTAMP, SOCIAL_LINKS } from '../constants/assets';
 import { AdvayaLogo, CampusCutout } from './BrandImage';
 import { GrainCanvas } from './GrainCanvas';
@@ -116,8 +116,19 @@ export function HomeView({
   const [heroVideoFailed, setHeroVideoFailed] = useState(false);
   const [comingSoonReached, setComingSoonReached] = useState(false);
 
-  const comingSoonRef = useRef<HTMLElement>(null);
+  const stageWrapperRef = useRef<HTMLElement>(null);
+  const comingSoonStageRef = useRef<HTMLDivElement>(null);
+  const heroLayerRef = useRef<HTMLDivElement>(null);
+  const heroBgRef = useRef<HTMLDivElement>(null);
+  const heroLockupRef = useRef<HTMLDivElement>(null);
+  const heroScrollHintRef = useRef<HTMLDivElement>(null);
   const heroVideoRef = useRef<HTMLVideoElement>(null);
+  const portalGraphicRef = useRef<HTMLDivElement>(null);
+  const portalSvgRef = useRef<SVGSVGElement>(null);
+  const portalHexRef = useRef<SVGGElement>(null);
+  const portalLogoRef = useRef<HTMLDivElement>(null);
+  const comingSoonRevealRef = useRef<HTMLDivElement>(null);
+  const comingSoonInnerRef = useRef<HTMLDivElement>(null);
   const sunSvgRef = useRef<SVGSVGElement>(null);
   const invertedStageRef = useRef<HTMLDivElement>(null);
   const invertedFooterRef = useRef<HTMLDivElement>(null);
@@ -146,6 +157,20 @@ export function HomeView({
 
   useEffect(() => {
     let rafId = 0;
+    let settleTimer = 0;
+    let lastScrollY = window.scrollY;
+    let scrollDir: 'down' | 'up' = 'down';
+    const PORTAL_SPLIT = 0.4;
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const easeInOutQuad = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+
+    const cancelSettle = () => {
+      if (settleTimer) {
+        window.clearTimeout(settleTimer);
+        settleTimer = 0;
+      }
+    };
 
     const applyBeamClip = (
       el: HTMLElement | null,
@@ -166,24 +191,137 @@ export function HomeView({
       el.style.clipPath = `polygon(${cx.toFixed(1)}px ${cy.toFixed(1)}px, ${x1.toFixed(1)}px ${y1.toFixed(1)}px, ${x2.toFixed(1)}px ${y2.toFixed(1)}px)`;
     };
 
-    const updateSunOnScroll = () => {
+    const updateStageOnScroll = () => {
       rafId = 0;
-      const section = comingSoonRef.current;
-      if (!section) return;
+      const stage = stageWrapperRef.current;
+      if (!stage) return;
 
-      const rect = section.getBoundingClientRect();
-      const scrollable = Math.max(1, section.offsetHeight - window.innerHeight);
-      const progress = Math.min(1, Math.max(0, -rect.top / scrollable));
-      const sunRotDeg = progress * 720;
-      const angleDeg = 145 + progress * 720;
+      const vh = window.innerHeight;
+      const vw = window.innerWidth;
+      const rect = stage.getBoundingClientRect();
+      const scrollable = Math.max(1, stage.offsetHeight - vh);
+      const totalProgress = Math.min(1, Math.max(0, -rect.top / scrollable));
 
-      document.documentElement.style.setProperty('--sun-rot', `${sunRotDeg.toFixed(1)}deg`);
-      document.documentElement.style.setProperty('--sun-angle', `${angleDeg.toFixed(1)}deg`);
+      // Phase 1: Hero -> Poster Cream Sun-Burst Aperture Portal (0..PORTAL_SPLIT)
+      const rawPortal = Math.min(1, totalProgress / PORTAL_SPLIT);
+      const portalEased = easeInOutQuad(rawPortal);
 
-      const onLightSection = rect.top <= 48;
-      const showYear27 = rect.top <= window.innerHeight * 0.45;
+      // Phase 2: Rotating 8-ray Crimson Sun + Beam Inversion (PORTAL_SPLIT..1)
+      const sunProgress =
+        totalProgress <= PORTAL_SPLIT
+          ? 0
+          : Math.min(1, (totalProgress - PORTAL_SPLIT) / (1 - PORTAL_SPLIT));
 
-      if (!hasReachedComingSoon.current && rect.top <= window.innerHeight * 0.55) {
+      // Update Hero Layer (gentle dolly zoom & recede)
+      const heroLayer = heroLayerRef.current;
+      if (heroLayer) {
+        if (rawPortal >= 1) {
+          heroLayer.style.visibility = 'hidden';
+        } else {
+          heroLayer.style.visibility = 'visible';
+        }
+      }
+
+      const heroBg = heroBgRef.current;
+      if (heroBg && !prefersReducedMotion) {
+        const bgScale = 1 + portalEased * 0.1;
+        heroBg.style.transform = `scale(${bgScale.toFixed(4)})`;
+      }
+
+      const heroLockup = heroLockupRef.current;
+      if (heroLockup) {
+        const fade = Math.max(0, 1 - rawPortal * 2.3);
+        heroLockup.style.opacity = fade.toFixed(3);
+        if (!prefersReducedMotion) {
+          const lift = -rawPortal * 36;
+          const lockScale = 1 - rawPortal * 0.08;
+          heroLockup.style.transform = `translate3d(0, ${lift.toFixed(1)}px, 0) scale(${lockScale.toFixed(4)})`;
+        }
+      }
+
+      const scrollHint = heroScrollHintRef.current;
+      if (scrollHint) {
+        const hintOpacity = Math.max(0, 1 - rawPortal * 7);
+        scrollHint.style.opacity = hintOpacity.toFixed(3);
+      }
+
+      // Update Expanding Sun-Burst & Hex Contour Portal Illustration
+      const maxRadius = Math.hypot(vw, vh) * 0.56;
+      const revealRadius = portalEased * maxRadius;
+
+      const revealEl = comingSoonRevealRef.current;
+      const innerEl = comingSoonInnerRef.current;
+      if (revealEl) {
+        if (prefersReducedMotion) {
+          revealEl.style.clipPath = 'none';
+          revealEl.style.opacity = portalEased.toFixed(3);
+          revealEl.style.pointerEvents = rawPortal >= 0.5 ? 'auto' : 'none';
+        } else {
+          revealEl.style.opacity = '1';
+          if (rawPortal >= 0.998) {
+            revealEl.style.clipPath = 'none';
+          } else {
+            revealEl.style.clipPath = `circle(${revealRadius.toFixed(1)}px at 50% 50%)`;
+          }
+          revealEl.style.pointerEvents = rawPortal >= 0.5 ? 'auto' : 'none';
+        }
+      }
+
+      if (innerEl) {
+        // Softly reveal Coming Soon typography as the centered sun logo fades away
+        const contentOpacity = Math.min(1, Math.max(0, (rawPortal - 0.24) / 0.34));
+        innerEl.style.opacity = prefersReducedMotion ? '1' : contentOpacity.toFixed(3);
+        if (!prefersReducedMotion) {
+          const innerScale = 0.9 + portalEased * 0.1;
+          innerEl.style.transform = `scale(${innerScale.toFixed(4)})`;
+        }
+      }
+
+      // Centered ADVAYA logo PNG gleaming at the heart of the transitional sun
+      const portalLogo = portalLogoRef.current;
+      if (portalLogo) {
+        if (prefersReducedMotion || rawPortal <= 0.01 || rawPortal >= 0.68) {
+          portalLogo.style.opacity = '0';
+          portalLogo.style.visibility = 'hidden';
+        } else {
+          portalLogo.style.visibility = 'visible';
+          const logoFadeIn = Math.min(1, rawPortal / 0.12);
+          const logoFadeOut = Math.min(1, Math.max(0, (0.64 - rawPortal) / 0.22));
+          portalLogo.style.opacity = Math.min(logoFadeIn, logoFadeOut).toFixed(3);
+          const logoScale = 0.72 + Math.min(1, rawPortal / 0.64) * 0.48;
+          portalLogo.style.transform = `scale(${logoScale.toFixed(4)})`;
+        }
+      }
+
+      const portalGraphic = portalGraphicRef.current;
+      const portalSvg = portalSvgRef.current;
+      const portalHex = portalHexRef.current;
+      if (portalGraphic && portalSvg) {
+        if (prefersReducedMotion || rawPortal <= 0.002 || rawPortal >= 0.998) {
+          portalGraphic.style.opacity = '0';
+          portalGraphic.style.visibility = 'hidden';
+        } else {
+          portalGraphic.style.visibility = 'visible';
+          // Smoothly ignite at scroll start, soften near full viewport clearance
+          const fadeIn = Math.min(1, rawPortal / 0.1);
+          const fadeOut = Math.min(1, (1 - rawPortal) / 0.12);
+          portalGraphic.style.opacity = Math.min(fadeIn, fadeOut).toFixed(3);
+
+          // SVG crimson rim sits at r=136 in 400x400 viewBox -> scale tightly around revealRadius
+          const ringScale = Math.max(0.06, (revealRadius + 18) / 136);
+          const rotDeg = portalEased * 115;
+          portalSvg.style.transform = `scale(${ringScale.toFixed(4)}) rotate(${rotDeg.toFixed(1)}deg)`;
+          if (portalHex) {
+            portalHex.setAttribute('transform', `rotate(${(-rotDeg * 1.45).toFixed(1)} 200 200)`);
+          }
+        }
+      }
+
+      // Header color inversion & Coming Soon copy/logo ignition
+      const onLightSection = rawPortal >= 0.62;
+      const showYear27 = rawPortal >= 0.52;
+
+      if (!hasReachedComingSoon.current && rawPortal >= 0.56) {
         hasReachedComingSoon.current = true;
         setComingSoonReached(true);
       }
@@ -196,301 +334,455 @@ export function HomeView({
         onScrollStateChange({ onLightSection, showYear27 });
       }
 
+      // Phase 2: Rotating 8-Ray Crimson Sun & Synchronized Beam Clip
+      const sunRotDeg = sunProgress * 720;
+      const angleDeg = 145 + sunProgress * 720;
+
+      document.documentElement.style.setProperty('--sun-rot', `${sunRotDeg.toFixed(1)}deg`);
+      document.documentElement.style.setProperty('--sun-angle', `${angleDeg.toFixed(1)}deg`);
+
       const sunEl = sunSvgRef.current;
       if (sunEl) {
-        const sunRect = sunEl.getBoundingClientRect();
-        const sunCenterX = sunRect.left + sunRect.width * 0.5;
-        const sunCenterY = sunRect.top + sunRect.height * 0.5;
-        const rad1 = ((angleDeg - 24) * Math.PI) / 180;
-        const rad2 = ((angleDeg + 24) * Math.PI) / 180;
-        const radiusPx = Math.max(2400, window.innerWidth * 2.4);
+        if (rawPortal < 0.85) {
+          if (invertedStageRef.current) {
+            invertedStageRef.current.style.clipPath =
+              'polygon(100% 33.33%, 100% 33.33%, 100% 33.33%)';
+          }
+          if (invertedFooterRef.current) {
+            invertedFooterRef.current.style.clipPath = 'polygon(0px 0px, 0px 0px, 0px 0px)';
+          }
+          if (invertedHeaderRef.current) {
+            invertedHeaderRef.current.style.clipPath = 'polygon(0px 0px, 0px 0px, 0px 0px)';
+          }
+        } else {
+          const sunRect = sunEl.getBoundingClientRect();
+          const sunCenterX = sunRect.left + sunRect.width * 0.5;
+          const sunCenterY = sunRect.top + sunRect.height * 0.5;
+          const rad1 = ((angleDeg - 24) * Math.PI) / 180;
+          const rad2 = ((angleDeg + 24) * Math.PI) / 180;
+          const radiusPx = Math.max(2400, vw * 2.4);
 
-        applyBeamClip(invertedStageRef.current, sunCenterX, sunCenterY, rad1, rad2, radiusPx);
-        applyBeamClip(invertedFooterRef.current, sunCenterX, sunCenterY, rad1, rad2, radiusPx);
-        applyBeamClip(invertedHeaderRef.current, sunCenterX, sunCenterY, rad1, rad2, radiusPx);
+          applyBeamClip(invertedStageRef.current, sunCenterX, sunCenterY, rad1, rad2, radiusPx);
+          applyBeamClip(invertedFooterRef.current, sunCenterX, sunCenterY, rad1, rad2, radiusPx);
+          applyBeamClip(invertedHeaderRef.current, sunCenterX, sunCenterY, rad1, rad2, radiusPx);
+        }
       }
     };
 
-    const scheduleUpdate = () => {
-      if (!rafId) rafId = requestAnimationFrame(updateSunOnScroll);
+    const scheduleSettle = () => {
+      cancelSettle();
+      if (prefersReducedMotion) return;
+      const stage = stageWrapperRef.current;
+      if (!stage) return;
+      const vh = window.innerHeight;
+      const scrollable = Math.max(1, stage.offsetHeight - vh);
+      const stageTop = stage.getBoundingClientRect().top + window.scrollY;
+      const portalEndY = stageTop + scrollable * PORTAL_SPLIT;
+      const y = window.scrollY;
+      const rawPortal = (y - stageTop) / (scrollable * PORTAL_SPLIT);
+
+      if (rawPortal > 0.05 && rawPortal < 0.95) {
+        settleTimer = window.setTimeout(() => {
+          const targetY =
+            scrollDir === 'down'
+              ? rawPortal >= 0.14
+                ? portalEndY
+                : stageTop
+              : rawPortal <= 0.86
+                ? stageTop
+                : portalEndY;
+          window.scrollTo({ top: Math.round(targetY), behavior: 'smooth' });
+        }, 280);
+      }
     };
 
-    window.addEventListener('scroll', scheduleUpdate, { passive: true });
-    window.addEventListener('resize', scheduleUpdate, { passive: true });
-    updateSunOnScroll();
+    const onScroll = () => {
+      const currentY = window.scrollY;
+      if (currentY !== lastScrollY) {
+        scrollDir = currentY > lastScrollY ? 'down' : 'up';
+        lastScrollY = currentY;
+      }
+      if (!rafId) rafId = requestAnimationFrame(updateStageOnScroll);
+      scheduleSettle();
+    };
+
+    const onResize = () => {
+      if (!rafId) rafId = requestAnimationFrame(updateStageOnScroll);
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
+    window.addEventListener('wheel', cancelSettle, { passive: true });
+    window.addEventListener('touchstart', cancelSettle, { passive: true });
+    window.addEventListener('pointerdown', cancelSettle, { passive: true });
+    window.addEventListener('keydown', cancelSettle, { passive: true });
+    updateStageOnScroll();
 
     return () => {
+      cancelSettle();
       if (rafId) cancelAnimationFrame(rafId);
-      window.removeEventListener('scroll', scheduleUpdate);
-      window.removeEventListener('resize', scheduleUpdate);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('wheel', cancelSettle);
+      window.removeEventListener('touchstart', cancelSettle);
+      window.removeEventListener('pointerdown', cancelSettle);
+      window.removeEventListener('keydown', cancelSettle);
     };
   }, [invertedHeaderRef, onScrollStateChange]);
 
   return (
     <>
       <main>
-        {/* SECTION 1: HERO WITH KINETIC ATMOSPHERIC BACKDROP */}
+        {/* UNIFIED SCROLL-SCRUBBED STAGE: FULL-BLEED HERO -> SUN-BURST APERTURE -> COMING SOON */}
         <section
+          ref={stageWrapperRef}
           id="hero"
-          className="relative min-h-screen lg:min-h-[100dvh] w-full overflow-hidden bg-light-inverse-surface text-light-inverse-on-surface flex flex-col justify-center px-4 md:px-8 lg:px-12 pt-20 md:pt-24 lg:pt-24 pb-16 md:pb-20 lg:pb-24"
+          className="relative w-full h-[300vh] md:h-[310vh] lg:h-[320vh] bg-light-inverse-surface"
         >
-          {/* Hero Background Video (Controller-Free Autoplay with Poster Fallback) */}
-          <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden" aria-hidden="true">
-            {!heroVideoFailed ? (
-              <video
-                ref={heroVideoRef}
-                id="hero-bg-video"
-                className="w-full h-full object-cover"
-                src={ASSETS.heroVideo}
-                poster={ASSETS.heroBackdrop}
-                autoPlay
-                muted
-                loop
-                playsInline
-                preload="auto"
-                disablePictureInPicture
-                controlsList="nodownload noplaybackrate nofullscreen"
-                onError={() => setHeroVideoFailed(true)}
-              />
-            ) : (
-              <img
-                src={ASSETS.heroBackdrop}
-                alt=""
-                referrerPolicy="no-referrer"
-                className="hero-backdrop-motion w-full h-full object-cover"
-              />
-            )}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-black/15 to-black/30" />
-          </div>
-
-          {/* Centered Hero Lockup & Subtitle Stack */}
-          <div className="relative z-10 w-full max-w-5xl mx-auto flex flex-col items-center justify-center text-center gap-5 md:gap-7">
-            {/* Monumental Brand Lockup: logo '27 (horizontally arranged) */}
-            <div className="flex items-center justify-center gap-3 sm:gap-4 md:gap-6 lg:gap-7 shrink-0">
-              <AdvayaLogo
-                variant="cream"
-                alt="ADVAYA"
-                className={`w-24 h-36 sm:w-28 sm:h-40 md:w-32 md:h-44 lg:w-40 lg:h-56 object-contain shrink-0 drop-shadow-[0_12px_32px_rgba(18,17,16,0.75)] ${
-                  heroReady ? 'hero-cold-logo' : 'hero-cold-idle'
-                }`}
-              />
-              <h1
-                className={`font-display text-display-xl uppercase text-poster-cream tracking-tight leading-none drop-shadow-[0_8px_24px_rgba(18,17,16,0.65)] whitespace-nowrap ${
-                  heroReady ? 'hero-cold-title' : 'hero-cold-idle'
-                }`}
-                style={{ fontSize: 'clamp(4.5rem, 11vw, 11rem)', lineHeight: 0.85 }}
-              >
-                <span className="sr-only">ADVAYA </span>'27
-              </h1>
-            </div>
-
-            {/* Poster Subtitle Stack directly under logo '27 */}
-            <div className="flex flex-col items-center text-center gap-2.5 md:gap-3 w-full">
-              <p
-                className={`font-display uppercase italic tracking-wide text-poster-cream leading-tight drop-shadow-[0_4px_16px_rgba(0,0,0,0.85)] flex flex-nowrap items-center justify-center gap-x-1.5 sm:gap-x-2.5 whitespace-nowrap ${
-                  heroReady ? 'hero-cold-label' : 'hero-cold-idle'
-                }`}
-                style={{ fontSize: 'clamp(0.95rem, 4.4vw, 2.35rem)', lineHeight: 1.05 }}
-              >
-                <span>NATIONAL LEVEL</span>
-                <span className="inline-block bg-poster-crimson/90 border border-poster-signal/70 text-poster-cream px-1.5 sm:px-2.5 py-0.5 -skew-x-6 not-italic shadow-[0_6px_20px_rgba(110,13,13,0.45)] shrink-0">
-                  <span className="inline-block skew-x-6 italic">TECHNO-CULTURAL</span>
-                </span>
-                <span>FESTIVAL</span>
-              </p>
-
-              <div
-                className={`flex items-center justify-center gap-3 md:gap-4 ${
-                  heroReady ? 'hero-cold-body' : 'hero-cold-idle'
-                }`}
-              >
-                <span
-                  aria-hidden="true"
-                  className="hidden sm:block h-px w-8 md:w-14 bg-poster-signal/85 shrink-0"
-                />
-                <p className="font-mono text-label-sm md:text-[0.8125rem] uppercase tracking-[0.2em] text-poster-cream/95 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] bg-light-inverse-surface/55 backdrop-blur-[2px] px-3 py-1">
-                  GOVERNMENT ENGINEERING COLLEGE IDUKKI
-                </p>
-                <span
-                  aria-hidden="true"
-                  className="hidden sm:block h-px w-8 md:w-14 bg-poster-signal/85 shrink-0"
-                />
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* SECTION 2: COMING SOON STAGE WITH SCROLL-DRIVEN SUN ROTATION & COLOR INVERSION */}
-        <section
-          ref={comingSoonRef}
-          id="coming-soon"
-          className="relative z-10 -mt-14 md:-mt-16 lg:mt-0 min-h-[170vh] md:min-h-[175vh] lg:min-h-[180vh] bg-poster-cream text-light-on-surface"
-        >
-          {/* Dynamic 3-Layer Wavy SVG Separator Overlapping Hero */}
+          {/* Exact scroll target for #coming-soon navigation (aligns with PORTAL_SPLIT = 0.4) */}
           <div
-            className="pointer-events-none absolute -top-14 md:-top-16 lg:-top-[79px] left-0 right-0 h-16 md:h-20 lg:h-20 overflow-hidden z-20"
+            id="coming-soon"
             aria-hidden="true"
-          >
-            <svg
-              className="wave-layer-1 absolute bottom-0 left-0 w-[200%] h-full text-poster-cream/35"
-              viewBox="0 0 1440 120"
-              preserveAspectRatio="none"
-            >
-              <path
-                d="M0,64 C240,110 480,18 720,64 C960,110 1200,18 1440,64 L1440,120 L0,120 Z"
-                fill="currentColor"
-              />
-            </svg>
-            <svg
-              className="wave-layer-2 absolute bottom-0 left-0 w-[200%] h-full text-poster-cream/60"
-              viewBox="0 0 1440 120"
-              preserveAspectRatio="none"
-            >
-              <path
-                d="M0,74 C300,26 600,114 900,74 C1140,42 1320,96 1440,74 L1440,120 L0,120 Z"
-                fill="currentColor"
-              />
-            </svg>
-            <svg
-              className="wave-layer-3 absolute bottom-0 left-0 w-[200%] h-full text-poster-cream"
-              viewBox="0 0 1440 120"
-              preserveAspectRatio="none"
-            >
-              <path
-                d="M0,84 C240,48 480,112 720,84 C960,56 1200,108 1440,84 L1440,120 L0,120 Z"
-                fill="currentColor"
-              />
-            </svg>
-          </div>
+            className="pointer-events-none absolute left-0 right-0 h-px"
+            style={{ top: 'calc((100% - 100dvh) * 0.4)' }}
+          />
 
-          <div className="sticky top-0 min-h-screen w-full overflow-hidden flex flex-col justify-between">
-            {/* Interactive Dotted Grain Projection Canvas */}
-            <GrainCanvas
-              containerRef={comingSoonRef}
-              className="pointer-events-none absolute inset-0 z-0 w-full h-full opacity-65 [mask-image:linear-gradient(to_bottom,transparent_0%,black_16%,black_88%,transparent_100%)]"
-            />
+          <div className="sticky top-0 h-[100dvh] w-full overflow-hidden">
+            {/* LAYER 0: FULL-BLEED HERO */}
+            <div
+              ref={heroLayerRef}
+              className="absolute inset-0 z-0 w-full h-full overflow-hidden bg-light-inverse-surface text-light-inverse-on-surface flex flex-col justify-center px-4 md:px-8 lg:px-12 pt-20 md:pt-24 lg:pt-24 pb-16 md:pb-20 lg:pb-24"
+            >
+              {/* Hero Background Video (Controller-Free Autoplay with Poster Fallback) */}
+              <div
+                ref={heroBgRef}
+                className="absolute inset-0 z-0 pointer-events-none overflow-hidden will-change-transform"
+                aria-hidden="true"
+              >
+                {!heroVideoFailed ? (
+                  <video
+                    ref={heroVideoRef}
+                    id="hero-bg-video"
+                    className="w-full h-full object-cover"
+                    src={ASSETS.heroVideo}
+                    poster={ASSETS.heroBackdrop}
+                    autoPlay
+                    muted
+                    loop
+                    playsInline
+                    preload="auto"
+                    disablePictureInPicture
+                    controlsList="nodownload noplaybackrate nofullscreen"
+                    onError={() => setHeroVideoFailed(true)}
+                  />
+                ) : (
+                  <img
+                    src={ASSETS.heroBackdrop}
+                    alt=""
+                    referrerPolicy="no-referrer"
+                    className="hero-backdrop-motion w-full h-full object-cover"
+                  />
+                )}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-black/15 to-black/30" />
+              </div>
 
-            {/* BASE LAYER (Poster Cream Ground, Crimson Coming Soon) */}
-            <div className="relative z-10 flex flex-col justify-between min-h-screen px-4 md:px-8 lg:px-12 pt-12 md:pt-14 pb-0">
-              {/* Top Banner: Subhead + Live Countdown */}
-              <div className="flex flex-col items-end md:flex-row md:flex-wrap md:items-center md:justify-end gap-2 md:gap-6 lg:gap-8 pb-4 pt-6 md:pt-2">
-                <div className="text-right">
-                  <p className="font-mono text-label-sm uppercase tracking-widest text-light-on-surface">
-                    THE TECH FEST OF GEC IDUKKI
-                  </p>
-                  <p className="font-title text-title-md uppercase italic text-light-primary">
-                    THE COMEBACK AFTER{' '}
-                    <span className="text-light-secondary font-bold">6</span> YEARS
-                  </p>
+              {/* Centered Hero Lockup & Subtitle Stack */}
+              <div
+                ref={heroLockupRef}
+                className="relative z-10 w-full max-w-5xl mx-auto flex flex-col items-center justify-center text-center gap-5 md:gap-7 will-change-transform"
+              >
+                {/* Monumental Brand Lockup: logo '27 (horizontally arranged) */}
+                <div className="flex items-center justify-center gap-3 sm:gap-4 md:gap-6 lg:gap-7 shrink-0">
+                  <AdvayaLogo
+                    variant="cream"
+                    alt="ADVAYA"
+                    className={`w-24 h-36 sm:w-28 sm:h-40 md:w-32 md:h-44 lg:w-40 lg:h-56 object-contain shrink-0 drop-shadow-[0_12px_32px_rgba(18,17,16,0.75)] ${
+                      heroReady ? 'hero-cold-logo' : 'hero-cold-idle'
+                    }`}
+                  />
+                  <h1
+                    className={`font-display text-display-xl uppercase text-poster-cream tracking-tight leading-none drop-shadow-[0_8px_24px_rgba(18,17,16,0.65)] whitespace-nowrap ${
+                      heroReady ? 'hero-cold-title' : 'hero-cold-idle'
+                    }`}
+                    style={{ fontSize: 'clamp(4.5rem, 11vw, 11rem)', lineHeight: 0.85 }}
+                  >
+                    <span className="sr-only">ADVAYA </span>'27
+                  </h1>
                 </div>
 
-                <CountdownBlock countdown={countdown} />
+                {/* Poster Subtitle Stack directly under logo '27 (straight, non-italic style) */}
+                <div className="flex flex-col items-center text-center gap-2.5 md:gap-3 w-full">
+                  <p
+                    className={`font-display uppercase not-italic tracking-wide text-poster-cream leading-tight drop-shadow-[0_4px_16px_rgba(0,0,0,0.85)] flex flex-nowrap items-center justify-center gap-x-1.5 sm:gap-x-2.5 whitespace-nowrap ${
+                      heroReady ? 'hero-cold-label' : 'hero-cold-idle'
+                    }`}
+                    style={{ fontSize: 'clamp(0.95rem, 4.4vw, 2.35rem)', lineHeight: 1.05 }}
+                  >
+                    <span>NATIONAL LEVEL</span>
+                    <span className="inline-block bg-poster-crimson/90 border border-poster-signal/70 text-poster-cream px-1.5 sm:px-2.5 py-0.5 not-italic shadow-[0_6px_20px_rgba(110,13,13,0.45)] shrink-0">
+                      <span className="inline-block not-italic">TECHNO-CULTURAL</span>
+                    </span>
+                    <span>FESTIVAL</span>
+                  </p>
+
+                  <div
+                    className={`flex items-center justify-center gap-3 md:gap-4 ${
+                      heroReady ? 'hero-cold-body' : 'hero-cold-idle'
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="hidden sm:block h-px w-8 md:w-14 bg-poster-signal/85 shrink-0"
+                    />
+                    <p className="font-mono text-label-sm md:text-[0.8125rem] uppercase tracking-[0.2em] text-poster-cream/95 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] bg-light-inverse-surface/55 backdrop-blur-[2px] px-3 py-1">
+                      GOVERNMENT ENGINEERING COLLEGE IDUKKI
+                    </p>
+                    <span
+                      aria-hidden="true"
+                      className="hidden sm:block h-px w-8 md:w-14 bg-poster-signal/85 shrink-0"
+                    />
+                  </div>
+                </div>
               </div>
 
-              {/* Centerpiece: Floating COMING SOON Typography */}
-              <div className="relative z-20 my-auto py-4 max-w-2xl">
-                <span className="font-mono text-label-sm uppercase tracking-widest text-light-secondary block mb-2">
-                  EVENT SECTION • 2026–27
+              {/* Minimal Bottom Scroll Prompt */}
+              <div
+                ref={heroScrollHintRef}
+                aria-hidden="true"
+                className={`pointer-events-none absolute bottom-5 md:bottom-7 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-1 text-poster-cream/75 transition-opacity duration-500 ${
+                  heroReady ? 'opacity-100' : 'opacity-0'
+                }`}
+              >
+                <span className="font-mono text-[0.65rem] uppercase tracking-[0.28em]">
+                  Scroll
                 </span>
-                <h2
-                  className="cs-minimal-motion font-display uppercase text-light-primary-container leading-none"
-                  style={{ fontSize: 'clamp(4rem, 9vw, 6.5rem)', lineHeight: 0.9 }}
-                >
-                  COMING
-                  <br />
-                  SOON
-                </h2>
-                <LitCopy active={comingSoonReached} />
-              </div>
-
-              <div className="pb-6" />
-
-              {/* Bottom-Right Crimson ADVAYA Logo */}
-              <div className="pointer-events-none absolute bottom-6 right-4 md:right-8 lg:right-12 z-20">
-                <AdvayaLogo
-                  variant="crimson"
-                  alt="ADVAYA"
-                  className={`w-16 h-24 md:w-20 md:h-28 lg:w-24 lg:h-36 object-contain ${
-                    comingSoonReached ? 'cs-logo-cold-start' : 'cs-logo-idle'
-                  }`}
-                />
+                <ChevronDown className="hero-scroll-cue w-4 h-4 text-poster-cream/80" />
               </div>
             </div>
 
-            {/* INVERTED OVERLAY LAYER (Clipped to the rotating sun beam sector) */}
+            {/* LAYER 1: ROTATING CRIMSON SUN-BURST & HEX CONTOUR APERTURE ILLUSTRATION */}
             <div
-              ref={invertedStageRef}
+              ref={portalGraphicRef}
               aria-hidden="true"
-              className="inverted-stage pointer-events-none absolute inset-0 z-20 bg-light-primary-container text-poster-cream flex flex-col justify-between px-4 md:px-8 lg:px-12 pt-12 md:pt-14 pb-0"
-              style={{ clipPath: 'polygon(100% 33.33%, 100% 33.33%, 100% 33.33%)' }}
-            >
-              <div className="flex flex-col items-end md:flex-row md:flex-wrap md:items-center md:justify-end gap-2 md:gap-6 lg:gap-8 pb-4 pt-6 md:pt-2">
-                <div className="text-right">
-                  <p className="font-mono text-label-sm uppercase tracking-widest text-poster-cream">
-                    THE TECH FEST OF GEC IDUKKI
-                  </p>
-                  <p className="font-title text-title-md uppercase italic text-poster-cream">
-                    THE COMEBACK AFTER{' '}
-                    <span className="text-poster-cream font-bold underline">6</span> YEARS
-                  </p>
-                </div>
-
-                <CountdownBlock countdown={countdown} inverted />
-              </div>
-
-              <div className="my-auto py-4 max-w-2xl">
-                <span className="font-mono text-label-sm uppercase tracking-widest text-poster-cream block mb-2">
-                  EVENT SECTION • 2026–27
-                </span>
-                <h2
-                  className="cs-minimal-motion font-display uppercase text-poster-cream leading-none"
-                  style={{ fontSize: 'clamp(4rem, 9vw, 6.5rem)', lineHeight: 0.9 }}
-                >
-                  COMING
-                  <br />
-                  SOON
-                </h2>
-                <LitCopy active={comingSoonReached} inverted />
-              </div>
-
-              <div className="pb-6" />
-
-              {/* Bottom-Right Cream ADVAYA Logo (Inverted) */}
-              <div className="pointer-events-none absolute bottom-6 right-4 md:right-8 lg:right-12 z-20">
-                <AdvayaLogo
-                  variant="cream"
-                  alt=""
-                  ariaHidden
-                  className={`w-16 h-24 md:w-20 md:h-28 lg:w-24 lg:h-36 object-contain ${
-                    comingSoonReached ? 'cs-logo-cold-start-inv' : 'cs-logo-idle'
-                  }`}
-                />
-              </div>
-            </div>
-
-            {/* THE CRIMSON ROTATING SUN FIGURE (Half-visible on right edge) */}
-            <div
-              className="pointer-events-none absolute z-30 right-0 top-1/3 translate-x-1/2 -translate-y-1/2"
-              aria-hidden="true"
+              className="portal-sun-graphic pointer-events-none absolute inset-0 z-10 flex items-center justify-center"
+              style={{ opacity: 0, visibility: 'hidden' }}
             >
               <svg
-                ref={sunSvgRef}
-                id="sun-svg"
-                className="sun-figure w-36 h-36 md:w-44 md:h-44 lg:w-64 lg:h-64 text-light-primary-container"
-                viewBox="0 0 200 200"
+                ref={portalSvgRef}
+                className="w-[400px] h-[400px] shrink-0 overflow-visible"
+                viewBox="0 0 400 400"
                 fill="none"
                 xmlns="http://www.w3.org/2000/svg"
               >
-                <circle cx="100" cy="100" r="32" fill="currentColor" />
-                {[0, 45, 90, 135, 180, 225, 270, 315].map((angle) => (
-                  <path
-                    key={angle}
-                    d="M93 74 L89 10 Q89 5 94 5 L106 5 Q111 5 111 10 L107 74 Z"
-                    fill="currentColor"
-                    transform={angle ? `rotate(${angle} 100 100)` : undefined}
+                {/* Alternating 16-ray poster sun starburst radiating ahead of the opening cream iris */}
+                {Array.from({ length: 16 }).map((_, i) => {
+                  const angle = i * 22.5;
+                  const isSignal = i % 2 === 0;
+                  return (
+                    <path
+                      key={i}
+                      d={
+                        isSignal
+                          ? 'M195 72 L198 14 Q200 10 202 14 L205 72 Z'
+                          : 'M194 74 L197 34 Q200 30 203 34 L206 74 Z'
+                      }
+                      fill={isSignal ? '#D91E18' : '#6E0D0D'}
+                      transform={angle ? `rotate(${angle} 200 200)` : undefined}
+                    />
+                  );
+                })}
+
+                {/* Counter-rotating hexagonal architectural contour ring (echoes the Preloader mark) */}
+                <g ref={portalHexRef}>
+                  <polygon
+                    points="200,46 333,123 333,277 200,354 67,277 67,123"
+                    stroke="#F3E9D2"
+                    strokeWidth="1.25"
+                    strokeOpacity="0.6"
+                    fill="none"
                   />
-                ))}
+                  <polygon
+                    points="200,56 325,128 325,272 200,344 75,272 75,128"
+                    stroke="#D91E18"
+                    strokeWidth="0.9"
+                    strokeOpacity="0.55"
+                    fill="none"
+                  />
+                </g>
+
+                {/* Crisp crimson rim disc framing the exact expanding Coming Soon edge */}
+                <circle cx="200" cy="200" r="136" fill="#6E0D0D" />
+                <circle
+                  cx="200"
+                  cy="200"
+                  r="142"
+                  stroke="#D91E18"
+                  strokeWidth="1.25"
+                  strokeOpacity="0.85"
+                />
               </svg>
+            </div>
+
+            {/* LAYER 2: COMING SOON STAGE (revealed smoothly through the sun-burst aperture) */}
+            <div
+              ref={comingSoonRevealRef}
+              className="portal-reveal-layer absolute inset-0 z-20 bg-poster-cream text-light-on-surface overflow-hidden"
+              style={{ clipPath: 'circle(0px at 50% 50%)', pointerEvents: 'none' }}
+            >
+              {/* Centered ADVAYA Logo PNG sitting at the exact heart of the transitional sun */}
+              <div
+                ref={portalLogoRef}
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center will-change-transform"
+                style={{ opacity: 0, visibility: 'hidden' }}
+              >
+                <AdvayaLogo
+                  variant="crimson"
+                  alt=""
+                  ariaHidden
+                  className="w-24 h-36 sm:w-28 sm:h-40 md:w-32 md:h-44 lg:w-40 lg:h-52 object-contain drop-shadow-[0_10px_28px_rgba(110,13,13,0.18)]"
+                />
+              </div>
+
+              <div
+                ref={comingSoonInnerRef}
+                className="relative w-full h-full will-change-transform"
+                style={{ transform: 'scale(0.9)', opacity: 0 }}
+              >
+                <div
+                  ref={comingSoonStageRef}
+                  className="relative w-full h-full flex flex-col justify-between"
+                >
+                  {/* Interactive Dotted Grain Projection Canvas */}
+                  <GrainCanvas
+                    containerRef={comingSoonStageRef}
+                    className="pointer-events-none absolute inset-0 z-0 w-full h-full opacity-65 [mask-image:linear-gradient(to_bottom,transparent_0%,black_16%,black_88%,transparent_100%)]"
+                  />
+
+                  {/* BASE LAYER (Poster Cream Ground, Crimson Coming Soon) */}
+                  <div className="relative z-10 flex flex-col justify-between h-full px-4 md:px-8 lg:px-12 pt-12 md:pt-14 pb-0">
+                    {/* Top Banner: Subhead + Live Countdown */}
+                    <div className="flex flex-col items-end md:flex-row md:flex-wrap md:items-center md:justify-end gap-2 md:gap-6 lg:gap-8 pb-4 pt-6 md:pt-2">
+                      <div className="text-right">
+                        <p className="font-mono text-label-sm uppercase tracking-widest text-light-on-surface">
+                          THE TECH FEST OF GEC IDUKKI
+                        </p>
+                        <p className="font-title text-title-md uppercase italic text-light-primary">
+                          THE COMEBACK AFTER{' '}
+                          <span className="text-light-secondary font-bold">6</span> YEARS
+                        </p>
+                      </div>
+
+                      <CountdownBlock countdown={countdown} />
+                    </div>
+
+                    {/* Centerpiece: Floating COMING SOON Typography */}
+                    <div className="relative z-20 my-auto py-4 max-w-2xl">
+                      <span className="font-mono text-label-sm uppercase tracking-widest text-light-secondary block mb-2">
+                        EVENT SECTION • 2026–27
+                      </span>
+                      <h2
+                        className="cs-minimal-motion font-display uppercase text-light-primary-container leading-none"
+                        style={{ fontSize: 'clamp(4rem, 9vw, 6.5rem)', lineHeight: 0.9 }}
+                      >
+                        COMING
+                        <br />
+                        SOON
+                      </h2>
+                      <LitCopy active={comingSoonReached} />
+                    </div>
+
+                    <div className="pb-6" />
+
+                    {/* Bottom-Right Crimson ADVAYA Logo */}
+                    <div className="pointer-events-none absolute bottom-6 right-4 md:right-8 lg:right-12 z-20">
+                      <AdvayaLogo
+                        variant="crimson"
+                        alt="ADVAYA"
+                        className={`w-16 h-24 md:w-20 md:h-28 lg:w-24 lg:h-36 object-contain ${
+                          comingSoonReached ? 'cs-logo-cold-start' : 'cs-logo-idle'
+                        }`}
+                      />
+                    </div>
+                  </div>
+
+                  {/* INVERTED OVERLAY LAYER (Clipped to the rotating sun beam sector) */}
+                  <div
+                    ref={invertedStageRef}
+                    aria-hidden="true"
+                    className="inverted-stage pointer-events-none absolute inset-0 z-20 bg-light-primary-container text-poster-cream flex flex-col justify-between px-4 md:px-8 lg:px-12 pt-12 md:pt-14 pb-0"
+                    style={{ clipPath: 'polygon(100% 33.33%, 100% 33.33%, 100% 33.33%)' }}
+                  >
+                    <div className="flex flex-col items-end md:flex-row md:flex-wrap md:items-center md:justify-end gap-2 md:gap-6 lg:gap-8 pb-4 pt-6 md:pt-2">
+                      <div className="text-right">
+                        <p className="font-mono text-label-sm uppercase tracking-widest text-poster-cream">
+                          THE TECH FEST OF GEC IDUKKI
+                        </p>
+                        <p className="font-title text-title-md uppercase italic text-poster-cream">
+                          THE COMEBACK AFTER{' '}
+                          <span className="text-poster-cream font-bold underline">6</span> YEARS
+                        </p>
+                      </div>
+
+                      <CountdownBlock countdown={countdown} inverted />
+                    </div>
+
+                    <div className="my-auto py-4 max-w-2xl">
+                      <span className="font-mono text-label-sm uppercase tracking-widest text-poster-cream block mb-2">
+                        EVENT SECTION • 2026–27
+                      </span>
+                      <h2
+                        className="cs-minimal-motion font-display uppercase text-poster-cream leading-none"
+                        style={{ fontSize: 'clamp(4rem, 9vw, 6.5rem)', lineHeight: 0.9 }}
+                      >
+                        COMING
+                        <br />
+                        SOON
+                      </h2>
+                      <LitCopy active={comingSoonReached} inverted />
+                    </div>
+
+                    <div className="pb-6" />
+
+                    {/* Bottom-Right Cream ADVAYA Logo (Inverted) */}
+                    <div className="pointer-events-none absolute bottom-6 right-4 md:right-8 lg:right-12 z-20">
+                      <AdvayaLogo
+                        variant="cream"
+                        alt=""
+                        ariaHidden
+                        className={`w-16 h-24 md:w-20 md:h-28 lg:w-24 lg:h-36 object-contain ${
+                          comingSoonReached ? 'cs-logo-cold-start-inv' : 'cs-logo-idle'
+                        }`}
+                      />
+                    </div>
+                  </div>
+
+                  {/* THE CRIMSON ROTATING SUN FIGURE (Half-visible on right edge) */}
+                  <div
+                    className="pointer-events-none absolute z-30 right-0 top-1/3 translate-x-1/2 -translate-y-1/2"
+                    aria-hidden="true"
+                  >
+                    <svg
+                      ref={sunSvgRef}
+                      id="sun-svg"
+                      className="sun-figure w-36 h-36 md:w-44 md:h-44 lg:w-64 lg:h-64 text-light-primary-container"
+                      viewBox="0 0 200 200"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <circle cx="100" cy="100" r="32" fill="currentColor" />
+                      {[0, 45, 90, 135, 180, 225, 270, 315].map((angle) => (
+                        <path
+                          key={angle}
+                          d="M93 74 L89 10 Q89 5 94 5 L106 5 Q111 5 111 10 L107 74 Z"
+                          fill="currentColor"
+                          transform={angle ? `rotate(${angle} 100 100)` : undefined}
+                        />
+                      ))}
+                    </svg>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </section>
