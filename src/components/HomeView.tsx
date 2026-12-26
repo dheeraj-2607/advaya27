@@ -285,15 +285,15 @@ export function HomeView({
             </div>
 
             {/* Poster Subtitle Stack directly under logo '27 */}
-            <div className="flex flex-col items-center text-center gap-2.5 md:gap-3 max-w-3xl">
+            <div className="flex flex-col items-center text-center gap-2.5 md:gap-3 w-full">
               <p
-                className={`font-display uppercase italic tracking-wide text-poster-cream leading-tight drop-shadow-[0_4px_16px_rgba(0,0,0,0.85)] flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 ${
+                className={`font-display uppercase italic tracking-wide text-poster-cream leading-tight drop-shadow-[0_4px_16px_rgba(0,0,0,0.85)] flex flex-nowrap items-center justify-center gap-x-1.5 sm:gap-x-2.5 whitespace-nowrap ${
                   heroReady ? 'hero-cold-label' : 'hero-cold-idle'
                 }`}
-                style={{ fontSize: 'clamp(1.35rem, 3.2vw, 2.35rem)', lineHeight: 1.05 }}
+                style={{ fontSize: 'clamp(0.95rem, 4.4vw, 2.35rem)', lineHeight: 1.05 }}
               >
                 <span>NATIONAL LEVEL</span>
-                <span className="inline-block bg-poster-crimson/90 border border-poster-signal/70 text-poster-cream px-2.5 py-0.5 -skew-x-6 not-italic shadow-[0_6px_20px_rgba(110,13,13,0.45)]">
+                <span className="inline-block bg-poster-crimson/90 border border-poster-signal/70 text-poster-cream px-1.5 sm:px-2.5 py-0.5 -skew-x-6 not-italic shadow-[0_6px_20px_rgba(110,13,13,0.45)] shrink-0">
                   <span className="inline-block skew-x-6 italic">TECHNO-CULTURAL</span>
                 </span>
                 <span>FESTIVAL</span>
