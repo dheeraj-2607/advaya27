@@ -263,29 +263,29 @@ export function HomeView({
             <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-black/15 to-black/30" />
           </div>
 
-          {/* Asymmetric Editorial Split */}
-          <div className="relative z-10 w-full flex flex-col md:flex-row md:items-center md:justify-between gap-6 md:gap-8 lg:gap-10">
-            {/* Left Monumental Brand Lockup: logo '27 */}
-            <div className="flex items-center gap-4 md:gap-5 lg:gap-8">
+          {/* Centered Horizontal Editorial Arrangement */}
+          <div className="relative z-10 w-full max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-center gap-6 sm:gap-8 md:gap-10 lg:gap-14">
+            {/* Monumental Brand Lockup: logo '27 */}
+            <div className="flex items-center justify-center gap-3 sm:gap-4 md:gap-5 lg:gap-7 shrink-0">
               <AdvayaLogo
                 variant="cream"
                 alt="ADVAYA"
-                className={`w-28 h-40 md:w-32 md:h-44 lg:w-44 lg:h-64 object-contain shrink-0 drop-shadow-[0_12px_32px_rgba(18,17,16,0.75)] ${
+                className={`w-24 h-36 sm:w-28 sm:h-40 md:w-32 md:h-44 lg:w-40 lg:h-56 object-contain shrink-0 drop-shadow-[0_12px_32px_rgba(18,17,16,0.75)] ${
                   heroReady ? 'hero-cold-logo' : 'hero-cold-idle'
                 }`}
               />
               <h1
-                className={`font-display text-display-xl uppercase text-poster-cream tracking-tight leading-none drop-shadow-[0_8px_24px_rgba(18,17,16,0.65)] ${
+                className={`font-display text-display-xl uppercase text-poster-cream tracking-tight leading-none drop-shadow-[0_8px_24px_rgba(18,17,16,0.65)] whitespace-nowrap ${
                   heroReady ? 'hero-cold-title' : 'hero-cold-idle'
                 }`}
-                style={{ fontSize: 'clamp(5.2rem, 13vw, 12.5rem)', lineHeight: 0.85 }}
+                style={{ fontSize: 'clamp(4.5rem, 11vw, 11rem)', lineHeight: 0.85 }}
               >
                 <span className="sr-only">ADVAYA </span>'27
               </h1>
             </div>
 
-            {/* Right Editorial Metadata & Copy */}
-            <div className="flex flex-col items-start md:items-end md:text-right gap-3 max-w-md md:max-w-xs lg:max-w-md">
+            {/* Editorial Metadata & Copy */}
+            <div className="flex flex-col items-center text-center sm:items-start sm:text-left gap-3 max-w-md sm:max-w-xs lg:max-w-md">
               <span
                 className={`font-mono text-label-sm uppercase tracking-widest text-poster-cream bg-light-inverse-surface/80 px-2.5 py-0.5 rounded-sm ${
                   heroReady ? 'hero-cold-label' : 'hero-cold-idle'
