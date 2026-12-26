@@ -1,0 +1,6 @@
+{
+  "name": "ADVAYA '27",
+  "description": "The annual national-level technical festival of Government Engineering College Idukki — returning after 6 years.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

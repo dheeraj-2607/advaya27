@@ -1,0 +1,570 @@
+@import "tailwindcss";
+
+@theme {
+  /* Poster & Brand Colors */
+  --color-poster-cream: #F3E9D2;
+  --color-poster-crimson: #6E0D0D;
+  --color-poster-signal: #D91E18;
+  --color-poster-ink: #121110;
+
+  /* Light Palette Tokens */
+  --color-light-primary: #4A0003;
+  --color-light-on-primary: #FFFFFF;
+  --color-light-primary-container: #6E0D0D;
+  --color-light-on-primary-container: #FAF0D9;
+  --color-light-secondary: #BC0007;
+  --color-light-on-secondary: #FFFFFF;
+  --color-light-secondary-container: #E2261E;
+  --color-light-on-secondary-container: #FFFBFF;
+  --color-light-tertiary: #001F48;
+  --color-light-on-tertiary: #FFFFFF;
+  --color-light-error: #BA1A1A;
+  --color-light-on-error: #FFFFFF;
+  --color-light-background: #FFF8EF;
+  --color-light-on-background: #201B0D;
+  --color-light-surface: #FFF8EF;
+  --color-light-surface-dim: #E3D9C3;
+  --color-light-surface-container-lowest: #FFFFFF;
+  --color-light-surface-container-low: #FDF3DC;
+  --color-light-surface-container: #F7EDD6;
+  --color-light-surface-container-high: #F1E7D0;
+  --color-light-surface-container-highest: #ECE2CB;
+  --color-light-on-surface: #201B0D;
+  --color-light-on-surface-variant: #57413F;
+  --color-light-outline: #8B716E;
+  --color-light-outline-variant: #DEC0BC;
+  --color-light-inverse-surface: #201B0D;
+  --color-light-inverse-on-surface: #FAF0D9;
+  --color-light-inverse-primary: #FFB4AB;
+
+  /* Typography Families */
+  --font-display: "Sofia Sans Extra Condensed", sans-serif;
+  --font-headline: "Sofia Sans Extra Condensed", sans-serif;
+  --font-title: "Afacad Flux", sans-serif;
+  --font-body: "Afacad Flux", sans-serif;
+  --font-label: "Afacad Flux", sans-serif;
+  --font-mono: "Source Code Pro", monospace;
+
+  /* Type Scale */
+  --text-display-xl: 6rem;
+  --text-display-xl--line-height: 5.5rem;
+  --text-display-xl--letter-spacing: -1.5px;
+  --text-display-xl--font-weight: 900;
+
+  --text-display-xl-mobile: 2.5rem;
+  --text-display-xl-mobile--line-height: 2.35rem;
+  --text-display-xl-mobile--letter-spacing: -0.5px;
+  --text-display-xl-mobile--font-weight: 900;
+
+  --text-display-lg: 4rem;
+  --text-display-lg--line-height: 3.875rem;
+  --text-display-lg--letter-spacing: -1px;
+  --text-display-lg--font-weight: 900;
+
+  --text-headline-lg: 2.75rem;
+  --text-headline-lg--line-height: 2.875rem;
+  --text-headline-lg--letter-spacing: -0.5px;
+  --text-headline-lg--font-weight: 800;
+
+  --text-headline-lg-mobile: 1.75rem;
+  --text-headline-lg-mobile--line-height: 2rem;
+  --text-headline-lg-mobile--letter-spacing: -0.25px;
+  --text-headline-lg-mobile--font-weight: 800;
+
+  --text-headline-md: 2rem;
+  --text-headline-md--line-height: 2.25rem;
+  --text-headline-md--letter-spacing: 0px;
+  --text-headline-md--font-weight: 800;
+
+  --text-title-lg: 1.375rem;
+  --text-title-lg--line-height: 1.75rem;
+  --text-title-lg--letter-spacing: 0px;
+  --text-title-lg--font-weight: 700;
+
+  --text-title-md: 1.125rem;
+  --text-title-md--line-height: 1.5rem;
+  --text-title-md--letter-spacing: 0.15px;
+  --text-title-md--font-weight: 600;
+
+  --text-body-lg: 1.125rem;
+  --text-body-lg--line-height: 1.75rem;
+  --text-body-lg--letter-spacing: 0px;
+  --text-body-lg--font-weight: 400;
+
+  --text-body-md: 1rem;
+  --text-body-md--line-height: 1.5rem;
+  --text-body-md--letter-spacing: 0px;
+  --text-body-md--font-weight: 400;
+
+  --text-label-lg: 0.875rem;
+  --text-label-lg--line-height: 1.25rem;
+  --text-label-lg--letter-spacing: 0.8px;
+  --text-label-lg--font-weight: 700;
+
+  --text-label-sm: 0.75rem;
+  --text-label-sm--line-height: 1rem;
+  --text-label-sm--letter-spacing: 1.2px;
+  --text-label-sm--font-weight: 600;
+
+  --text-mono-lg: 1.75rem;
+  --text-mono-lg--line-height: 2rem;
+  --text-mono-lg--letter-spacing: 0px;
+  --text-mono-lg--font-weight: 700;
+
+  /* Transition Durations */
+  --transition-duration-state-change: 120ms;
+  --transition-duration-surface-enter: 280ms;
+  --transition-duration-carousel-slide: 450ms;
+}
+
+:root {
+  --sun-angle: 145deg;
+  --sun-rot: 0deg;
+}
+
+@keyframes cs-minimal-float {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+  50% {
+    transform: translate3d(0, -5px, 0);
+    opacity: 0.92;
+  }
+}
+
+.cs-minimal-motion {
+  display: inline-block;
+  animation: cs-minimal-float 4.8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.sun-figure {
+  transform: rotate(var(--sun-rot));
+  will-change: transform;
+}
+
+.inverted-stage {
+  will-change: clip-path;
+}
+
+@keyframes wave-drift {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.wave-layer-1 {
+  animation: wave-drift 18s linear infinite;
+  will-change: transform;
+}
+
+.wave-layer-2 {
+  animation: wave-drift 13s linear infinite reverse;
+  will-change: transform;
+}
+
+.wave-layer-3 {
+  animation: wave-drift 9s linear infinite;
+  will-change: transform;
+}
+
+@keyframes hero-kinetic-drift {
+  0% {
+    transform: scale(1.03) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.08) translate3d(-1.2%, -0.8%, 0);
+  }
+  100% {
+    transform: scale(1.03) translate3d(0, 0, 0);
+  }
+}
+
+.hero-backdrop-motion {
+  animation: hero-kinetic-drift 22s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes contour-draw {
+  from {
+    stroke-dashoffset: 1000;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes logo-emerge {
+  0% {
+    opacity: 0;
+    transform: scale(0.9);
+    filter: blur(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0px);
+  }
+}
+
+.loader-line {
+  stroke-dasharray: 1000;
+  stroke-dashoffset: 1000;
+  animation: contour-draw 1.55s cubic-bezier(0.35, 0, 0.25, 1) forwards;
+}
+
+.loader-logo-reveal {
+  opacity: 0;
+  animation: logo-emerge 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.85s forwards;
+}
+
+.preloader-surface {
+  background-color: #060405;
+  transition:
+    opacity 0.95s cubic-bezier(0.4, 0, 0.2, 1),
+    transform 1.05s cubic-bezier(0.4, 0, 0.2, 1),
+    filter 0.95s ease;
+  will-change: opacity, transform, filter;
+}
+
+.preloader-surface.is-dissolving {
+  opacity: 0;
+  transform: scale(1.04);
+  filter: blur(4px);
+  pointer-events: none;
+}
+
+@keyframes drawer-orb-drift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-18px, 24px, 0) scale(1.12);
+  }
+}
+
+@keyframes drawer-slide-in {
+  from {
+    opacity: 0;
+    transform: translate3d(24px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.drawer-panel-animate {
+  animation: drawer-slide-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.drawer-orb {
+  animation: drawer-orb-drift 11s ease-in-out infinite;
+}
+
+/* Cold-start / old fluorescent light ignition effect for Hero content */
+@keyframes cold-start-tube {
+  0% {
+    opacity: 0.04;
+    filter: brightness(0.45) drop-shadow(0 0 0 rgba(243, 233, 210, 0));
+  }
+  7% {
+    opacity: 0.55;
+    filter: brightness(1.05) drop-shadow(0 0 18px rgba(243, 233, 210, 0.38));
+  }
+  11% {
+    opacity: 0.08;
+    filter: brightness(0.5) drop-shadow(0 0 0 rgba(243, 233, 210, 0));
+  }
+  19% {
+    opacity: 0.1;
+    filter: brightness(0.5);
+  }
+  23% {
+    opacity: 0.85;
+    filter: brightness(1.22) drop-shadow(0 0 26px rgba(243, 233, 210, 0.58));
+  }
+  27% {
+    opacity: 0.14;
+    filter: brightness(0.55);
+  }
+  33% {
+    opacity: 0.68;
+    filter: brightness(1.1) drop-shadow(0 0 16px rgba(243, 233, 210, 0.35));
+  }
+  37% {
+    opacity: 0.22;
+    filter: brightness(0.65);
+  }
+  44% {
+    opacity: 0.94;
+    filter: brightness(1.28) drop-shadow(0 0 32px rgba(243, 233, 210, 0.65));
+  }
+  50% {
+    opacity: 0.42;
+    filter: brightness(0.8);
+  }
+  58% {
+    opacity: 1;
+    filter: brightness(1.32) drop-shadow(0 0 36px rgba(243, 233, 210, 0.72));
+  }
+  65% {
+    opacity: 0.82;
+    filter: brightness(0.95) drop-shadow(0 0 14px rgba(243, 233, 210, 0.25));
+  }
+  74% {
+    opacity: 1;
+    filter: brightness(1.14) drop-shadow(0 0 22px rgba(243, 233, 210, 0.42));
+  }
+  84% {
+    opacity: 0.96;
+    filter: brightness(1.04) drop-shadow(0 0 10px rgba(243, 233, 210, 0.16));
+  }
+  100% {
+    opacity: 1;
+    filter: brightness(1) drop-shadow(0 8px 24px rgba(18, 17, 16, 0.65));
+  }
+}
+
+@keyframes cold-start-tube-soft {
+  0% {
+    opacity: 0.05;
+    filter: brightness(0.45);
+    text-shadow: none;
+  }
+  10% {
+    opacity: 0.48;
+    filter: brightness(1.08);
+    text-shadow: 0 0 12px rgba(243, 233, 210, 0.55);
+  }
+  15% {
+    opacity: 0.08;
+    filter: brightness(0.5);
+    text-shadow: none;
+  }
+  28% {
+    opacity: 0.82;
+    filter: brightness(1.22);
+    text-shadow: 0 0 18px rgba(243, 233, 210, 0.68);
+  }
+  33% {
+    opacity: 0.2;
+    filter: brightness(0.6);
+    text-shadow: none;
+  }
+  48% {
+    opacity: 0.95;
+    filter: brightness(1.25);
+    text-shadow: 0 0 20px rgba(243, 233, 210, 0.6);
+  }
+  56% {
+    opacity: 0.62;
+    filter: brightness(0.88);
+    text-shadow: 0 0 6px rgba(243, 233, 210, 0.2);
+  }
+  68% {
+    opacity: 1;
+    filter: brightness(1.16);
+    text-shadow: 0 0 14px rgba(243, 233, 210, 0.4);
+  }
+  82% {
+    opacity: 0.94;
+    filter: brightness(1.03);
+    text-shadow: 0 0 5px rgba(243, 233, 210, 0.14);
+  }
+  100% {
+    opacity: 1;
+    filter: brightness(1);
+    text-shadow: none;
+  }
+}
+
+.hero-cold-idle {
+  opacity: 0.04;
+  filter: brightness(0.45);
+}
+
+.hero-cold-logo {
+  opacity: 0.04;
+  will-change: opacity, filter;
+  animation: cold-start-tube 1.55s steps(1, end) 0.12s both;
+}
+
+.hero-cold-title {
+  opacity: 0.04;
+  will-change: opacity, filter;
+  animation: cold-start-tube 1.75s cubic-bezier(0.22, 1, 0.36, 1) 0.26s both;
+}
+
+.hero-cold-label {
+  opacity: 0.05;
+  will-change: opacity, filter;
+  animation: cold-start-tube-soft 1.4s cubic-bezier(0.22, 1, 0.36, 1) 0.52s both;
+}
+
+.hero-cold-body {
+  opacity: 0.05;
+  will-change: opacity, filter;
+  animation: cold-start-tube-soft 1.65s cubic-bezier(0.22, 1, 0.36, 1) 0.72s both;
+}
+
+/* Coming Soon letter-by-letter light-up effect */
+@keyframes cs-letter-ignite {
+  0% {
+    opacity: 0.14;
+    color: inherit;
+    text-shadow: none;
+  }
+  38% {
+    opacity: 1;
+    color: #bc0007;
+    text-shadow: 0 0 10px rgba(188, 0, 7, 0.45);
+  }
+  58% {
+    opacity: 0.65;
+    color: #8f0c0e;
+    text-shadow: 0 0 4px rgba(188, 0, 7, 0.2);
+  }
+  100% {
+    opacity: 1;
+    color: inherit;
+    text-shadow: none;
+  }
+}
+
+@keyframes cs-letter-ignite-inv {
+  0% {
+    opacity: 0.14;
+    color: inherit;
+    text-shadow: none;
+  }
+  38% {
+    opacity: 1;
+    color: #fff8ef;
+    text-shadow: 0 0 12px rgba(243, 233, 210, 0.72);
+  }
+  58% {
+    opacity: 0.68;
+    color: #f3e9d2;
+    text-shadow: 0 0 5px rgba(243, 233, 210, 0.28);
+  }
+  100% {
+    opacity: 1;
+    color: inherit;
+    text-shadow: none;
+  }
+}
+
+.cs-letter-idle {
+  opacity: 0.14;
+}
+
+.cs-letter-lit {
+  opacity: 0.14;
+  animation: cs-letter-ignite 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.cs-letter-lit-inv {
+  opacity: 0.14;
+  animation: cs-letter-ignite-inv 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Coming Soon bottom-right logo cold start */
+@keyframes cs-logo-cold-crimson {
+  0% {
+    opacity: 0.06;
+    filter: brightness(0.55) drop-shadow(0 0 0 rgba(188, 0, 7, 0));
+  }
+  8% {
+    opacity: 0.6;
+    filter: brightness(1.15) drop-shadow(0 0 14px rgba(188, 0, 7, 0.42));
+  }
+  13% {
+    opacity: 0.09;
+    filter: brightness(0.55);
+  }
+  24% {
+    opacity: 0.88;
+    filter: brightness(1.22) drop-shadow(0 0 22px rgba(188, 0, 7, 0.55));
+  }
+  29% {
+    opacity: 0.14;
+    filter: brightness(0.6);
+  }
+  42% {
+    opacity: 0.94;
+    filter: brightness(1.28) drop-shadow(0 0 24px rgba(188, 0, 7, 0.58));
+  }
+  48% {
+    opacity: 0.38;
+    filter: brightness(0.8);
+  }
+  60% {
+    opacity: 1;
+    filter: brightness(1.24) drop-shadow(0 0 20px rgba(188, 0, 7, 0.48));
+  }
+  72% {
+    opacity: 0.82;
+    filter: brightness(0.95) drop-shadow(0 0 8px rgba(188, 0, 7, 0.2));
+  }
+  86% {
+    opacity: 1;
+    filter: brightness(1.06) drop-shadow(0 0 10px rgba(188, 0, 7, 0.18));
+  }
+  100% {
+    opacity: 1;
+    filter: brightness(1) drop-shadow(0 0 0 rgba(188, 0, 7, 0));
+  }
+}
+
+.cs-logo-idle {
+  opacity: 0.06;
+  filter: brightness(0.45);
+}
+
+.cs-logo-cold-start {
+  opacity: 0.06;
+  will-change: opacity, filter;
+  animation: cs-logo-cold-crimson 1.65s steps(1, end) 0.18s both;
+}
+
+.cs-logo-cold-start-inv {
+  opacity: 0.06;
+  will-change: opacity, filter;
+  animation: cold-start-tube 1.65s steps(1, end) 0.18s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sun-figure,
+  .wave-layer-1,
+  .wave-layer-2,
+  .wave-layer-3,
+  .loader-line,
+  .loader-logo-reveal,
+  .cs-minimal-motion,
+  .hero-backdrop-motion,
+  .drawer-panel-animate,
+  .drawer-orb,
+  .hero-cold-idle,
+  .hero-cold-logo,
+  .hero-cold-title,
+  .hero-cold-label,
+  .hero-cold-body,
+  .cs-letter-idle,
+  .cs-letter-lit,
+  .cs-letter-lit-inv,
+  .cs-logo-idle,
+  .cs-logo-cold-start,
+  .cs-logo-cold-start-inv {
+    transform: none !important;
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+    opacity: 1 !important;
+    filter: none !important;
+    text-shadow: none !important;
+  }
+}
