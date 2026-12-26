@@ -41,7 +41,7 @@ export function AboutView({ ready = true }: AboutViewProps) {
     <main
       ref={mainRef}
       id="about-content"
-      className="relative min-h-screen w-full overflow-hidden flex flex-col items-center justify-center text-center px-5 md:px-8 lg:px-12 pt-24 md:pt-28 pb-12 md:pb-16 bg-poster-cream text-light-on-surface"
+      className="relative min-h-full w-full overflow-hidden flex flex-col items-center justify-center text-center px-5 md:px-8 lg:px-12 pt-24 md:pt-28 pb-12 md:pb-16 bg-poster-cream text-light-on-surface"
     >
       {/* Subtle Ambient Dotted Grain Background */}
       <GrainCanvas

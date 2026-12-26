@@ -25,13 +25,45 @@ export default function App() {
   });
 
   const invertedHeaderRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+
+    const syncHeight = () => {
+      const h = el.clientHeight;
+      if (h > 0) {
+        el.style.setProperty('--app-vh', `${h}px`);
+      }
+    };
+
+    syncHeight();
+
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(syncHeight);
+      ro.observe(el);
+    }
+    window.addEventListener('resize', syncHeight, { passive: true });
+    window.addEventListener('orientationchange', syncHeight, { passive: true });
+
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', syncHeight);
+      window.removeEventListener('orientationchange', syncHeight);
+    };
+  }, []);
 
   const handleNavigate = useCallback((targetRoute: AppRoute, hash?: string) => {
+    const scroller = scrollContainerRef.current;
     setRoute(targetRoute);
     if (targetRoute === 'about') {
       document.title = "About — ADVAYA '27 | GEC Idukki";
       window.location.hash = 'about';
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.requestAnimationFrame(() => {
+        scroller?.scrollTo({ top: 0, behavior: 'auto' });
+      });
       return;
     }
 
@@ -42,9 +74,9 @@ export default function App() {
     window.requestAnimationFrame(() => {
       window.setTimeout(() => {
         if (sectionId === 'hero') {
-          window.scrollTo({ top: 0, behavior: 'smooth' });
+          scroller?.scrollTo({ top: 0, behavior: 'smooth' });
         } else {
-          document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
+          document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
       }, 30);
     });
@@ -56,6 +88,7 @@ export default function App() {
       if (h === '#about') {
         setRoute('about');
         document.title = "About — ADVAYA '27 | GEC Idukki";
+        scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'auto' });
       } else {
         setRoute('home');
         document.title = "ADVAYA '27 — The Tech Fest of GEC Idukki";
@@ -82,7 +115,7 @@ export default function App() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-poster-cream text-light-on-surface font-body antialiased">
+    <div className="relative h-full w-full overflow-hidden bg-poster-cream text-light-on-surface font-body antialiased">
       <Preloader onDissolveStart={handlePreloaderDissolve} />
 
       <SiteHeader
@@ -104,16 +137,22 @@ export default function App() {
         onNavigate={handleNavigate}
       />
 
-      {route === 'home' ? (
-        <HomeView
-          heroReady={heroReady}
-          invertedHeaderRef={invertedHeaderRef}
-          onScrollStateChange={handleScrollStateChange}
-          onOpenBrochure={handleOpenBrochure}
-        />
-      ) : (
-        <AboutView ready={heroReady} />
-      )}
+      <div
+        ref={scrollContainerRef}
+        className="app-scroll-shell fixed inset-0 overflow-y-auto overflow-x-hidden bg-light-inverse-surface"
+      >
+        {route === 'home' ? (
+          <HomeView
+            heroReady={heroReady}
+            scrollContainerRef={scrollContainerRef}
+            invertedHeaderRef={invertedHeaderRef}
+            onScrollStateChange={handleScrollStateChange}
+            onOpenBrochure={handleOpenBrochure}
+          />
+        ) : (
+          <AboutView ready={heroReady} />
+        )}
+      </div>
     </div>
   );
 }

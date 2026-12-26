@@ -120,6 +120,21 @@
 :root {
   --sun-angle: 145deg;
   --sun-rot: 0deg;
+  --app-vh: 100%;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.app-scroll-shell {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
 }
 
 @keyframes cs-minimal-float {

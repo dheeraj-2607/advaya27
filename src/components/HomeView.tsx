@@ -56,6 +56,7 @@ function getCountdown(): CountdownState {
 
 interface HomeViewProps {
   heroReady: boolean;
+  scrollContainerRef: RefObject<HTMLDivElement | null>;
   invertedHeaderRef: RefObject<HTMLDivElement | null>;
   onScrollStateChange: (state: { onLightSection: boolean; showYear27: boolean }) => void;
   onOpenBrochure: () => void;
@@ -108,6 +109,7 @@ function CountdownBlock({
 
 export function HomeView({
   heroReady,
+  scrollContainerRef,
   invertedHeaderRef,
   onScrollStateChange,
   onOpenBrochure,
@@ -156,9 +158,17 @@ export function HomeView({
   }, []);
 
   useEffect(() => {
+    const scroller = scrollContainerRef.current;
+    if (!scroller) return;
+
+    const initialH = scroller.clientHeight;
+    if (initialH > 0) {
+      scroller.style.setProperty('--app-vh', `${initialH}px`);
+    }
+
     let rafId = 0;
     let settleTimer = 0;
-    let lastScrollY = window.scrollY;
+    let lastScrollY = scroller.scrollTop;
     let scrollDir: 'down' | 'up' = 'down';
     const PORTAL_SPLIT = 0.4;
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -196,11 +206,13 @@ export function HomeView({
       const stage = stageWrapperRef.current;
       if (!stage) return;
 
-      const vh = window.innerHeight;
-      const vw = window.innerWidth;
+      const vh = scroller.clientHeight || window.innerHeight;
+      const vw = scroller.clientWidth || window.innerWidth;
       const rect = stage.getBoundingClientRect();
+      const containerRect = scroller.getBoundingClientRect();
+      const topOffset = containerRect.top - rect.top;
       const scrollable = Math.max(1, stage.offsetHeight - vh);
-      const totalProgress = Math.min(1, Math.max(0, -rect.top / scrollable));
+      const totalProgress = Math.min(1, Math.max(0, topOffset / scrollable));
 
       // Phase 1: Hero -> Poster Cream Sun-Burst Aperture Portal (0..PORTAL_SPLIT)
       const rawPortal = Math.min(1, totalProgress / PORTAL_SPLIT);
@@ -374,30 +386,30 @@ export function HomeView({
       if (prefersReducedMotion) return;
       const stage = stageWrapperRef.current;
       if (!stage) return;
-      const vh = window.innerHeight;
+      const vh = scroller.clientHeight || window.innerHeight;
       const scrollable = Math.max(1, stage.offsetHeight - vh);
-      const stageTop = stage.getBoundingClientRect().top + window.scrollY;
+      const stageTop = stage.offsetTop;
       const portalEndY = stageTop + scrollable * PORTAL_SPLIT;
-      const y = window.scrollY;
+      const y = scroller.scrollTop;
       const rawPortal = (y - stageTop) / (scrollable * PORTAL_SPLIT);
 
-      if (rawPortal > 0.05 && rawPortal < 0.95) {
+      if (rawPortal > 0.08 && rawPortal < 0.92) {
         settleTimer = window.setTimeout(() => {
           const targetY =
             scrollDir === 'down'
-              ? rawPortal >= 0.14
+              ? rawPortal >= 0.16
                 ? portalEndY
                 : stageTop
-              : rawPortal <= 0.86
+              : rawPortal <= 0.84
                 ? stageTop
                 : portalEndY;
-          window.scrollTo({ top: Math.round(targetY), behavior: 'smooth' });
-        }, 280);
+          scroller.scrollTo({ top: Math.round(targetY), behavior: 'smooth' });
+        }, 320);
       }
     };
 
     const onScroll = () => {
-      const currentY = window.scrollY;
+      const currentY = scroller.scrollTop;
       if (currentY !== lastScrollY) {
         scrollDir = currentY > lastScrollY ? 'down' : 'up';
         lastScrollY = currentY;
@@ -410,25 +422,34 @@ export function HomeView({
       if (!rafId) rafId = requestAnimationFrame(updateStageOnScroll);
     };
 
-    window.addEventListener('scroll', onScroll, { passive: true });
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(onResize);
+      ro.observe(scroller);
+    }
+
+    scroller.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize, { passive: true });
-    window.addEventListener('wheel', cancelSettle, { passive: true });
-    window.addEventListener('touchstart', cancelSettle, { passive: true });
-    window.addEventListener('pointerdown', cancelSettle, { passive: true });
+    window.addEventListener('orientationchange', onResize, { passive: true });
+    scroller.addEventListener('wheel', cancelSettle, { passive: true });
+    scroller.addEventListener('touchstart', cancelSettle, { passive: true });
+    scroller.addEventListener('pointerdown', cancelSettle, { passive: true });
     window.addEventListener('keydown', cancelSettle, { passive: true });
     updateStageOnScroll();
 
     return () => {
       cancelSettle();
+      ro?.disconnect();
       if (rafId) cancelAnimationFrame(rafId);
-      window.removeEventListener('scroll', onScroll);
+      scroller.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
-      window.removeEventListener('wheel', cancelSettle);
-      window.removeEventListener('touchstart', cancelSettle);
-      window.removeEventListener('pointerdown', cancelSettle);
+      window.removeEventListener('orientationchange', onResize);
+      scroller.removeEventListener('wheel', cancelSettle);
+      scroller.removeEventListener('touchstart', cancelSettle);
+      scroller.removeEventListener('pointerdown', cancelSettle);
       window.removeEventListener('keydown', cancelSettle);
     };
-  }, [invertedHeaderRef, onScrollStateChange]);
+  }, [invertedHeaderRef, onScrollStateChange, scrollContainerRef]);
 
   return (
     <>
@@ -437,17 +458,21 @@ export function HomeView({
         <section
           ref={stageWrapperRef}
           id="hero"
-          className="relative w-full h-[300vh] md:h-[310vh] lg:h-[320vh] bg-light-inverse-surface"
+          className="relative w-full bg-light-inverse-surface"
+          style={{ height: 'calc(var(--app-vh, 100%) * 3)' }}
         >
           {/* Exact scroll target for #coming-soon navigation (aligns with PORTAL_SPLIT = 0.4) */}
           <div
             id="coming-soon"
             aria-hidden="true"
             className="pointer-events-none absolute left-0 right-0 h-px"
-            style={{ top: 'calc((100% - 100dvh) * 0.4)' }}
+            style={{ top: 'calc(var(--app-vh, 100%) * 0.8)' }}
           />
 
-          <div className="sticky top-0 h-[100dvh] w-full overflow-hidden">
+          <div
+            className="sticky top-0 w-full overflow-hidden"
+            style={{ height: 'var(--app-vh, 100%)' }}
+          >
             {/* LAYER 0: FULL-BLEED HERO */}
             <div
               ref={heroLayerRef}

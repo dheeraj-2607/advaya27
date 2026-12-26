@@ -67,7 +67,7 @@ export function GrainCanvas({
 
     resize();
     window.addEventListener('resize', resize, { passive: true });
-    window.addEventListener('scroll', updateRect, { passive: true });
+    window.addEventListener('scroll', updateRect, { passive: true, capture: true });
 
     const targetEl = containerRef?.current;
     const onPointerMove = (e: PointerEvent) => {
@@ -210,7 +210,7 @@ export function GrainCanvas({
       if (rafId) cancelAnimationFrame(rafId);
       io?.disconnect();
       window.removeEventListener('resize', resize);
-      window.removeEventListener('scroll', updateRect);
+      window.removeEventListener('scroll', updateRect, true);
       document.removeEventListener('visibilitychange', onVisibility);
       if (interactive && targetEl) {
         targetEl.removeEventListener('pointermove', onPointerMove);
