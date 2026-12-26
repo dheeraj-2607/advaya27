@@ -112,7 +112,7 @@ export default function App() {
           onOpenBrochure={handleOpenBrochure}
         />
       ) : (
-        <AboutView />
+        <AboutView ready={heroReady} />
       )}
     </div>
   );

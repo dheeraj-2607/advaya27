@@ -1,7 +1,7 @@
 export const ASSETS = {
   logoCream: '/assets/aistudio/advaya_logo_cream_png_a8dd0c6c.png',
   logoCrimson: '/assets/aistudio/advaya_logo_crimson_png_95d6e634.png',
-  buildingCutout: '/assets/aistudio/gec_idukki_building_cutout_png_47ad8b9d.png',
+  buildingCutout: '/assets/aistudio/gec_idukki_building_extended.png',
   heroBackdrop: '/src/assets/images/hero_advaya_backdrop_1798224229469.jpg',
   heroVideo: '/assets/aistudio/advaya1_bf132fb5.mp4',
 } as const;

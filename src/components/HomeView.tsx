@@ -575,7 +575,7 @@ export function HomeView({
 
         {/* Right-Bottom Campus Building Cutout */}
         <div
-          className="pointer-events-none select-none w-64 ml-auto -mr-4 mt-2 md:m-0 md:absolute md:right-0 md:bottom-0 md:w-[44%] lg:w-[40%] max-w-xl"
+          className="pointer-events-none select-none w-[344px] max-w-[calc(100%+1rem)] ml-auto -mr-4 mt-2 md:m-0 md:absolute md:right-0 md:bottom-0 md:w-[59%] lg:w-[54%] md:max-w-[772px]"
           aria-hidden="true"
         >
           <CampusCutout className="w-full h-auto object-contain object-right-bottom" />
@@ -639,7 +639,7 @@ export function HomeView({
             </div>
           </div>
 
-          <div className="select-none w-64 ml-auto -mr-4 mt-2 md:m-0 md:absolute md:right-0 md:bottom-0 md:w-[44%] lg:w-[40%] max-w-xl">
+          <div className="select-none w-[344px] max-w-[calc(100%+1rem)] ml-auto -mr-4 mt-2 md:m-0 md:absolute md:right-0 md:bottom-0 md:w-[59%] lg:w-[54%] md:max-w-[772px]">
             <CampusCutout inverted className="w-full h-auto object-contain object-right-bottom" />
           </div>
         </div>

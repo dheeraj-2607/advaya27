@@ -1,12 +1,41 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Mail } from 'lucide-react';
 import { SOCIAL_LINKS } from '../constants/assets';
 import { AdvayaLogo } from './BrandImage';
 import { GrainCanvas } from './GrainCanvas';
 import { InstagramIcon, YouTubeIcon } from './SocialIcons';
 
-export function AboutView() {
+const ABOUT_DESCRIPTION =
+  'ADVAYA is the annual national-level technical festival of Government Engineering College Idukki. Returning after six years, the 2026–27 edition unites student engineers, makers, and innovators in Painavu for three days of relentless engineering, hackathons, robotics battles, workshops, and technical showcases.';
+
+interface AboutViewProps {
+  ready?: boolean;
+}
+
+export function AboutView({ ready = true }: AboutViewProps) {
   const mainRef = useRef<HTMLElement>(null);
+  const descRef = useRef<HTMLParagraphElement>(null);
+  const [inView, setInView] = useState(false);
+
+  useEffect(() => {
+    const el = descRef.current;
+    if (!el || inView) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setInView(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.15 }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [inView]);
+
+  const descLit = ready && inView;
 
   return (
     <main
@@ -35,11 +64,23 @@ export function AboutView() {
           <p className="font-title text-title-md uppercase italic text-light-primary">
             THE COMEBACK AFTER <span className="text-light-secondary font-bold">6</span> YEARS
           </p>
-          <p className="font-body text-body-md md:text-body-lg text-light-on-surface text-pretty max-w-xl mt-1">
-            ADVAYA is the annual national-level technical festival of Government Engineering College
-            Idukki. Returning after six years, the 2026–27 edition unites student engineers, makers,
-            and innovators in Painavu for three days of relentless engineering, hackathons, robotics
-            battles, workshops, and technical showcases.
+          <p
+            ref={descRef}
+            aria-label={ABOUT_DESCRIPTION}
+            className="font-body text-body-md md:text-body-lg text-light-on-surface text-pretty max-w-xl mt-1"
+          >
+            {Array.from(ABOUT_DESCRIPTION).map((char, idx) => (
+              <span
+                key={idx}
+                aria-hidden="true"
+                className={descLit ? 'cs-letter-lit' : 'cs-letter-idle'}
+                style={
+                  descLit ? { animationDelay: `${(idx * 0.011).toFixed(3)}s` } : undefined
+                }
+              >
+                {char}
+              </span>
+            ))}
           </p>
         </div>
 
