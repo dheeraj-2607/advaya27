@@ -263,10 +263,10 @@ export function HomeView({
             <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-black/15 to-black/30" />
           </div>
 
-          {/* Centered Horizontal Editorial Arrangement */}
-          <div className="relative z-10 w-full max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-center gap-6 sm:gap-8 md:gap-10 lg:gap-14">
-            {/* Monumental Brand Lockup: logo '27 */}
-            <div className="flex items-center justify-center gap-3 sm:gap-4 md:gap-5 lg:gap-7 shrink-0">
+          {/* Centered Hero Lockup & Subtitle Stack */}
+          <div className="relative z-10 w-full max-w-5xl mx-auto flex flex-col items-center justify-center text-center gap-5 md:gap-7">
+            {/* Monumental Brand Lockup: logo '27 (horizontally arranged) */}
+            <div className="flex items-center justify-center gap-3 sm:gap-4 md:gap-6 lg:gap-7 shrink-0">
               <AdvayaLogo
                 variant="cream"
                 alt="ADVAYA"
@@ -284,23 +284,38 @@ export function HomeView({
               </h1>
             </div>
 
-            {/* Editorial Metadata & Copy */}
-            <div className="flex flex-col items-center text-center sm:items-start sm:text-left gap-3 max-w-md sm:max-w-xs lg:max-w-md">
-              <span
-                className={`font-mono text-label-sm uppercase tracking-widest text-poster-cream bg-light-inverse-surface/80 px-2.5 py-0.5 rounded-sm ${
+            {/* Poster Subtitle Stack directly under logo '27 */}
+            <div className="flex flex-col items-center text-center gap-2.5 md:gap-3 max-w-3xl">
+              <p
+                className={`font-display uppercase italic tracking-wide text-poster-cream leading-tight drop-shadow-[0_4px_16px_rgba(0,0,0,0.85)] flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 ${
                   heroReady ? 'hero-cold-label' : 'hero-cold-idle'
                 }`}
+                style={{ fontSize: 'clamp(1.35rem, 3.2vw, 2.35rem)', lineHeight: 1.05 }}
               >
-                PAINAVU, IDUKKI
-              </span>
-              <p
-                className={`font-body text-body-md lg:text-body-lg text-poster-cream/95 text-pretty bg-light-inverse-surface/65 backdrop-blur-sm px-3.5 py-2.5 md:px-4 md:py-3 rounded-sm ${
+                <span>NATIONAL LEVEL</span>
+                <span className="inline-block bg-poster-crimson/90 border border-poster-signal/70 text-poster-cream px-2.5 py-0.5 -skew-x-6 not-italic shadow-[0_6px_20px_rgba(110,13,13,0.45)]">
+                  <span className="inline-block skew-x-6 italic">TECHNO-CULTURAL</span>
+                </span>
+                <span>FESTIVAL</span>
+              </p>
+
+              <div
+                className={`flex items-center justify-center gap-3 md:gap-4 ${
                   heroReady ? 'hero-cold-body' : 'hero-cold-idle'
                 }`}
               >
-                Six years in the dark. Now the signal hits full voltage. Code until dawn, wire the
-                impossible, and ignite the hills—welcome to the raw pulse of techno-culture.
-              </p>
+                <span
+                  aria-hidden="true"
+                  className="hidden sm:block h-px w-8 md:w-14 bg-poster-signal/85 shrink-0"
+                />
+                <p className="font-mono text-label-sm md:text-[0.8125rem] uppercase tracking-[0.2em] text-poster-cream/95 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] bg-light-inverse-surface/55 backdrop-blur-[2px] px-3 py-1">
+                  GOVERNMENT ENGINEERING COLLEGE IDUKKI
+                </p>
+                <span
+                  aria-hidden="true"
+                  className="hidden sm:block h-px w-8 md:w-14 bg-poster-signal/85 shrink-0"
+                />
+              </div>
             </div>
           </div>
         </section>
