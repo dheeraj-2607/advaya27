@@ -232,7 +232,7 @@ export function HomeView({
         {/* SECTION 1: HERO WITH KINETIC ATMOSPHERIC BACKDROP */}
         <section
           id="hero"
-          className="relative min-h-screen w-full overflow-hidden bg-light-inverse-surface text-light-inverse-on-surface flex flex-col justify-center px-4 md:px-8 lg:px-12 pt-20 md:pt-24 lg:pt-28 pb-16 md:pb-20"
+          className="relative min-h-screen lg:min-h-[100dvh] w-full overflow-hidden bg-light-inverse-surface text-light-inverse-on-surface flex flex-col justify-center px-4 md:px-8 lg:px-12 pt-20 md:pt-24 lg:pt-24 pb-16 md:pb-20 lg:pb-24"
         >
           {/* Hero Background Video (Controller-Free Autoplay with Poster Fallback) */}
           <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden" aria-hidden="true">
@@ -324,11 +324,11 @@ export function HomeView({
         <section
           ref={comingSoonRef}
           id="coming-soon"
-          className="relative z-10 -mt-14 md:-mt-16 lg:-mt-20 min-h-[170vh] md:min-h-[175vh] lg:min-h-[180vh] bg-poster-cream text-light-on-surface"
+          className="relative z-10 -mt-14 md:-mt-16 lg:mt-0 min-h-[170vh] md:min-h-[175vh] lg:min-h-[180vh] bg-poster-cream text-light-on-surface"
         >
           {/* Dynamic 3-Layer Wavy SVG Separator Overlapping Hero */}
           <div
-            className="pointer-events-none absolute -top-14 md:-top-16 lg:-top-20 left-0 right-0 h-16 md:h-20 lg:h-24 overflow-hidden z-20"
+            className="pointer-events-none absolute -top-14 md:-top-16 lg:-top-[79px] left-0 right-0 h-16 md:h-20 lg:h-20 overflow-hidden z-20"
             aria-hidden="true"
           >
             <svg
