@@ -118,8 +118,6 @@
 }
 
 :root {
-  --sun-angle: 145deg;
-  --sun-rot: 0deg;
   --app-vh: 100%;
 }
 
@@ -135,6 +133,13 @@ body,
 .app-scroll-shell {
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
+  touch-action: pan-y;
+}
+
+.gpu-layer {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform: translate3d(0, 0, 0);
 }
 
 @keyframes cs-minimal-float {
@@ -155,7 +160,6 @@ body,
 }
 
 .sun-figure {
-  transform: rotate(var(--sun-rot));
   will-change: transform;
 }
 
@@ -177,12 +181,10 @@ body,
   will-change: transform, opacity;
 }
 
-.portal-sun-graphic {
-  will-change: transform, opacity;
-}
-
-.portal-reveal-layer {
-  will-change: clip-path;
+.hero-curtain-layer {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  will-change: transform;
 }
 
 @keyframes hero-kinetic-drift {
@@ -551,6 +553,87 @@ body,
   animation: cold-start-tube 1.65s steps(1, end) 0.18s both;
 }
 
+/* Smooth Route Transition Curtain (Home <-> About) */
+@keyframes route-curtain-in {
+  from {
+    transform: translate3d(0, 100%, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes route-curtain-out {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, -100%, 0);
+  }
+}
+
+@keyframes route-emblem-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.84) translate3d(0, 14px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes route-hex-rotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(90deg);
+  }
+}
+
+.route-curtain-enter {
+  will-change: transform;
+  animation: route-curtain-in 0.36s cubic-bezier(0.76, 0, 0.24, 1) forwards;
+}
+
+.route-curtain-leave {
+  will-change: transform;
+  animation: route-curtain-out 0.46s cubic-bezier(0.76, 0, 0.24, 1) forwards;
+}
+
+.route-emblem {
+  will-change: transform, opacity;
+  animation: route-emblem-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+
+.route-hex-ring {
+  will-change: transform;
+  animation: route-hex-rotate 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Staggered Editorial Entrance for About Page */
+@keyframes about-rise-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.about-enter-idle {
+  opacity: 0;
+  transform: translate3d(0, 16px, 0);
+}
+
+.about-enter-active {
+  will-change: transform, opacity;
+  animation: about-rise-in 0.62s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sun-figure,
   .hero-scroll-cue,
@@ -570,7 +653,13 @@ body,
   .cs-letter-lit-inv,
   .cs-logo-idle,
   .cs-logo-cold-start,
-  .cs-logo-cold-start-inv {
+  .cs-logo-cold-start-inv,
+  .route-curtain-enter,
+  .route-curtain-leave,
+  .route-emblem,
+  .route-hex-ring,
+  .about-enter-idle,
+  .about-enter-active {
     transform: none !important;
     animation: none !important;
     stroke-dashoffset: 0 !important;

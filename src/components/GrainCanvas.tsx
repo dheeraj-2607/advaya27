@@ -32,6 +32,11 @@ export function GrainCanvas({
     const influenceSq = influenceRadius * influenceRadius;
     const twoPi = Math.PI * 2;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isMobileOrTouch =
+      window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768;
+    const effectiveSpacing = isMobileOrTouch ? Math.max(spacing, 32) : spacing;
+    const allowHover = interactive && !isMobileOrTouch;
+    const minFrameGap = isMobileOrTouch ? 32 : 0;
 
     const ambientStyles = drawerTone
       ? ['rgba(74, 0, 3, 0.14)', 'rgba(32, 27, 13, 0.18)']
@@ -50,13 +55,14 @@ export function GrainCanvas({
     let rafId = 0;
     let isVisible = true;
     let disposed = false;
+    let lastDrawTime = 0;
 
     const updateRect = () => {
       canvasRect = canvas.getBoundingClientRect();
     };
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = isMobileOrTouch ? 1 : Math.min(window.devicePixelRatio || 1, 2);
       viewW = canvas.offsetWidth || 1280;
       viewH = canvas.offsetHeight || 900;
       canvas.width = Math.max(1, Math.round(viewW * dpr));
@@ -67,7 +73,9 @@ export function GrainCanvas({
 
     resize();
     window.addEventListener('resize', resize, { passive: true });
-    window.addEventListener('scroll', updateRect, { passive: true, capture: true });
+    if (allowHover) {
+      window.addEventListener('scroll', updateRect, { passive: true, capture: true });
+    }
 
     const targetEl = containerRef?.current;
     const onPointerMove = (e: PointerEvent) => {
@@ -79,7 +87,7 @@ export function GrainCanvas({
       pointer.active = false;
     };
 
-    if (interactive && targetEl) {
+    if (allowHover && targetEl) {
       targetEl.addEventListener('pointermove', onPointerMove, { passive: true });
       targetEl.addEventListener('pointerleave', onPointerLeave, { passive: true });
       targetEl.addEventListener('pointercancel', onPointerLeave, { passive: true });
@@ -88,6 +96,14 @@ export function GrainCanvas({
     const draw = (now: number) => {
       rafId = 0;
       if (disposed) return;
+
+      if (minFrameGap && lastDrawTime && now - lastDrawTime < minFrameGap) {
+        if (!reducedMotion && isVisible && !document.hidden) {
+          rafId = requestAnimationFrame(draw);
+        }
+        return;
+      }
+      lastDrawTime = now;
 
       const timeScale = drawerTone ? 0.0018 : 0.0014;
       const t = reducedMotion ? 0 : now * timeScale;
@@ -98,15 +114,15 @@ export function GrainCanvas({
       }
       projectedDots.length = 0;
 
-      const pActive = interactive && pointer.active;
+      const pActive = allowHover && pointer.active;
       const px = pointer.x;
       const py = pointer.y;
 
-      for (let y = spacing * 0.5; y < viewH; y += spacing) {
+      for (let y = effectiveSpacing * 0.5; y < viewH; y += effectiveSpacing) {
         const yPhase1 = y * (drawerTone ? 0.015 : 0.012);
         const yPhase2 = y * (drawerTone ? 0.03 : 0.028) - t * 1.1;
 
-        for (let x = spacing * 0.5; x < viewW; x += spacing) {
+        for (let x = effectiveSpacing * 0.5; x < viewW; x += effectiveSpacing) {
           const wave1 = Math.sin(
             x * (drawerTone ? 0.03 : 0.025) + t * (drawerTone ? 1.3 : 1.4) + yPhase1
           );
@@ -210,9 +226,11 @@ export function GrainCanvas({
       if (rafId) cancelAnimationFrame(rafId);
       io?.disconnect();
       window.removeEventListener('resize', resize);
-      window.removeEventListener('scroll', updateRect, true);
+      if (allowHover) {
+        window.removeEventListener('scroll', updateRect, true);
+      }
       document.removeEventListener('visibilitychange', onVisibility);
-      if (interactive && targetEl) {
+      if (allowHover && targetEl) {
         targetEl.removeEventListener('pointermove', onPointerMove);
         targetEl.removeEventListener('pointerleave', onPointerLeave);
         targetEl.removeEventListener('pointercancel', onPointerLeave);

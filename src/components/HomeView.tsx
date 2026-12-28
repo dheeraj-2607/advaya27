@@ -118,17 +118,19 @@ export function HomeView({
   const [heroVideoFailed, setHeroVideoFailed] = useState(false);
   const [comingSoonReached, setComingSoonReached] = useState(false);
 
+  const [grainActive, setGrainActive] = useState(false);
+
   const stageWrapperRef = useRef<HTMLElement>(null);
   const comingSoonStageRef = useRef<HTMLDivElement>(null);
+  const footerRef = useRef<HTMLElement>(null);
   const heroLayerRef = useRef<HTMLDivElement>(null);
   const heroBgRef = useRef<HTMLDivElement>(null);
   const heroLockupRef = useRef<HTMLDivElement>(null);
   const heroScrollHintRef = useRef<HTMLDivElement>(null);
   const heroVideoRef = useRef<HTMLVideoElement>(null);
-  const portalGraphicRef = useRef<HTMLDivElement>(null);
-  const portalSvgRef = useRef<SVGSVGElement>(null);
-  const portalHexRef = useRef<SVGGElement>(null);
-  const portalLogoRef = useRef<HTMLDivElement>(null);
+  const curtainRef = useRef<HTMLDivElement>(null);
+  const curtainEmblemRef = useRef<HTMLDivElement>(null);
+  const curtainHexRef = useRef<SVGSVGElement>(null);
   const comingSoonRevealRef = useRef<HTMLDivElement>(null);
   const comingSoonInnerRef = useRef<HTMLDivElement>(null);
   const sunSvgRef = useRef<SVGSVGElement>(null);
@@ -136,6 +138,8 @@ export function HomeView({
   const invertedFooterRef = useRef<HTMLDivElement>(null);
   const lastScrollState = useRef({ onLightSection: false, showYear27: false });
   const hasReachedComingSoon = useRef(false);
+  const heroVideoPausedRef = useRef(false);
+  const grainActiveRef = useRef(false);
 
   useEffect(() => {
     const video = heroVideoRef.current;
@@ -170,10 +174,46 @@ export function HomeView({
     let settleTimer = 0;
     let lastScrollY = scroller.scrollTop;
     let scrollDir: 'down' | 'up' = 'down';
+    let beamWasActive = false;
+    let heroWasHidden = false;
+    let comingSoonWasVisible = false;
+    let curtainWasHidden = true;
+
     const PORTAL_SPLIT = 0.4;
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isFinePointer = window.matchMedia('(pointer: fine)').matches;
+    const supportsScrollEnd = 'onscrollend' in scroller;
+
+    // Cached layout metrics — updated only on mount / resize / orientationchange / ResizeObserver
+    const metrics = {
+      vh: scroller.clientHeight || window.innerHeight,
+      vw: scroller.clientWidth || window.innerWidth,
+      stageTop: 0,
+      stageHeight: 0,
+      scrollable: 1,
+      footerTop: 0,
+    };
+
+    const measure = () => {
+      const stage = stageWrapperRef.current;
+      const footer = footerRef.current;
+      metrics.vh = scroller.clientHeight || window.innerHeight;
+      metrics.vw = scroller.clientWidth || window.innerWidth;
+      if (stage) {
+        metrics.stageTop = stage.offsetTop;
+        metrics.stageHeight = stage.offsetHeight;
+        metrics.scrollable = Math.max(1, metrics.stageHeight - metrics.vh);
+      }
+      if (footer) {
+        metrics.footerTop = footer.offsetTop;
+      } else if (stage) {
+        metrics.footerTop = metrics.stageTop + metrics.stageHeight;
+      }
+    };
 
     const easeInOutQuad = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+    const easeInOutCubic = (t: number) =>
+      t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
     const cancelSettle = () => {
       if (settleTimer) {
@@ -182,39 +222,34 @@ export function HomeView({
       }
     };
 
-    const applyBeamClip = (
+    const setBeamClip = (
       el: HTMLElement | null,
-      sunCenterX: number,
-      sunCenterY: number,
-      rad1: number,
-      rad2: number,
+      cx: number,
+      cy: number,
+      cos1: number,
+      sin1: number,
+      cos2: number,
+      sin2: number,
       radiusPx: number
     ) => {
       if (!el) return;
-      const box = el.getBoundingClientRect();
-      const cx = sunCenterX - box.left;
-      const cy = sunCenterY - box.top;
-      const x1 = cx + radiusPx * Math.cos(rad1);
-      const y1 = cy + radiusPx * Math.sin(rad1);
-      const x2 = cx + radiusPx * Math.cos(rad2);
-      const y2 = cy + radiusPx * Math.sin(rad2);
+      const x1 = cx + radiusPx * cos1;
+      const y1 = cy + radiusPx * sin1;
+      const x2 = cx + radiusPx * cos2;
+      const y2 = cy + radiusPx * sin2;
       el.style.clipPath = `polygon(${cx.toFixed(1)}px ${cy.toFixed(1)}px, ${x1.toFixed(1)}px ${y1.toFixed(1)}px, ${x2.toFixed(1)}px ${y2.toFixed(1)}px)`;
     };
 
     const updateStageOnScroll = () => {
       rafId = 0;
-      const stage = stageWrapperRef.current;
-      if (!stage) return;
+      if (!stageWrapperRef.current) return;
 
-      const vh = scroller.clientHeight || window.innerHeight;
-      const vw = scroller.clientWidth || window.innerWidth;
-      const rect = stage.getBoundingClientRect();
-      const containerRect = scroller.getBoundingClientRect();
-      const topOffset = containerRect.top - rect.top;
-      const scrollable = Math.max(1, stage.offsetHeight - vh);
+      const { vh, vw, stageTop, scrollable, footerTop } = metrics;
+      const scrollTop = scroller.scrollTop;
+      const topOffset = scrollTop - stageTop;
       const totalProgress = Math.min(1, Math.max(0, topOffset / scrollable));
 
-      // Phase 1: Hero -> Poster Cream Sun-Burst Aperture Portal (0..PORTAL_SPLIT)
+      // Phase 1: Hero -> Crimson Curtain Wipe -> Coming Soon (0..PORTAL_SPLIT)
       const rawPortal = Math.min(1, totalProgress / PORTAL_SPLIT);
       const portalEased = easeInOutQuad(rawPortal);
 
@@ -224,116 +259,140 @@ export function HomeView({
           ? 0
           : Math.min(1, (totalProgress - PORTAL_SPLIT) / (1 - PORTAL_SPLIT));
 
-      // Update Hero Layer (gentle dolly zoom & recede)
-      const heroLayer = heroLayerRef.current;
-      if (heroLayer) {
-        if (rawPortal >= 1) {
-          heroLayer.style.visibility = 'hidden';
+      // Swap Hero <-> Coming Soon cleanly behind the opaque crimson curtain
+      const swapNow = rawPortal >= 0.5;
+
+      // Pause Hero video while hidden behind curtain/Coming Soon to save mobile battery & decode CPU
+      const video = heroVideoRef.current;
+      if (video && swapNow !== heroVideoPausedRef.current) {
+        heroVideoPausedRef.current = swapNow;
+        if (swapNow) {
+          video.pause();
         } else {
-          heroLayer.style.visibility = 'visible';
+          const p = video.play();
+          if (p !== undefined) p.catch(() => {});
         }
       }
 
-      const heroBg = heroBgRef.current;
-      if (heroBg && !prefersReducedMotion) {
-        const bgScale = 1 + portalEased * 0.1;
-        heroBg.style.transform = `scale(${bgScale.toFixed(4)})`;
+      // Gate GrainCanvas so it stops running completely while Hero is shown
+      const shouldRunGrain = rawPortal >= 0.45 ? true : rawPortal < 0.4 ? false : grainActiveRef.current;
+      if (shouldRunGrain !== grainActiveRef.current) {
+        grainActiveRef.current = shouldRunGrain;
+        setGrainActive(shouldRunGrain);
       }
 
-      const heroLockup = heroLockupRef.current;
-      if (heroLockup) {
-        const fade = Math.max(0, 1 - rawPortal * 2.3);
-        heroLockup.style.opacity = fade.toFixed(3);
-        if (!prefersReducedMotion) {
-          const lift = -rawPortal * 36;
-          const lockScale = 1 - rawPortal * 0.08;
-          heroLockup.style.transform = `translate3d(0, ${lift.toFixed(1)}px, 0) scale(${lockScale.toFixed(4)})`;
+      // Hero layer visibility (toggle only on threshold cross)
+      const heroLayer = heroLayerRef.current;
+      if (heroLayer && swapNow !== heroWasHidden) {
+        heroWasHidden = swapNow;
+        heroLayer.style.visibility = swapNow ? 'hidden' : 'visible';
+      }
+
+      // Subtle hero parallax while curtain rises over it
+      if (!swapNow) {
+        const heroBg = heroBgRef.current;
+        if (heroBg && !prefersReducedMotion) {
+          const bgScale = 1 + Math.min(1, rawPortal / 0.46) * 0.06;
+          heroBg.style.transform = `scale(${bgScale.toFixed(4)})`;
+        }
+
+        const heroLockup = heroLockupRef.current;
+        if (heroLockup) {
+          const fade = Math.max(0, 1 - rawPortal * 2.5);
+          heroLockup.style.opacity = fade.toFixed(3);
+          if (!prefersReducedMotion) {
+            const lift = -rawPortal * 32;
+            heroLockup.style.transform = `translate3d(0, ${lift.toFixed(1)}px, 0)`;
+          }
+        }
+
+        const scrollHint = heroScrollHintRef.current;
+        if (scrollHint) {
+          scrollHint.style.opacity = Math.max(0, 1 - rawPortal * 7).toFixed(3);
         }
       }
 
-      const scrollHint = heroScrollHintRef.current;
-      if (scrollHint) {
-        const hintOpacity = Math.max(0, 1 - rawPortal * 7);
-        scrollHint.style.opacity = hintOpacity.toFixed(3);
-      }
-
-      // Update Expanding Sun-Burst & Hex Contour Portal Illustration
-      const maxRadius = Math.hypot(vw, vh) * 0.56;
-      const revealRadius = portalEased * maxRadius;
-
+      // Coming Soon layer visibility & gentle settle as curtain exits upward
       const revealEl = comingSoonRevealRef.current;
       const innerEl = comingSoonInnerRef.current;
       if (revealEl) {
         if (prefersReducedMotion) {
-          revealEl.style.clipPath = 'none';
+          revealEl.style.visibility = 'visible';
           revealEl.style.opacity = portalEased.toFixed(3);
-          revealEl.style.pointerEvents = rawPortal >= 0.5 ? 'auto' : 'none';
-        } else {
-          revealEl.style.opacity = '1';
-          if (rawPortal >= 0.998) {
-            revealEl.style.clipPath = 'none';
-          } else {
-            revealEl.style.clipPath = `circle(${revealRadius.toFixed(1)}px at 50% 50%)`;
-          }
-          revealEl.style.pointerEvents = rawPortal >= 0.5 ? 'auto' : 'none';
+          revealEl.style.pointerEvents = swapNow ? 'auto' : 'none';
+        } else if (swapNow !== comingSoonWasVisible) {
+          comingSoonWasVisible = swapNow;
+          revealEl.style.visibility = swapNow ? 'visible' : 'hidden';
+          revealEl.style.opacity = swapNow ? '1' : '0';
+          revealEl.style.pointerEvents = swapNow ? 'auto' : 'none';
         }
       }
 
-      if (innerEl) {
-        // Softly reveal Coming Soon typography as the centered sun logo fades away
-        const contentOpacity = Math.min(1, Math.max(0, (rawPortal - 0.24) / 0.34));
-        innerEl.style.opacity = prefersReducedMotion ? '1' : contentOpacity.toFixed(3);
-        if (!prefersReducedMotion) {
-          const innerScale = 0.9 + portalEased * 0.1;
+      if (innerEl && swapNow) {
+        if (prefersReducedMotion) {
+          innerEl.style.opacity = '1';
+          innerEl.style.transform = 'none';
+        } else {
+          const revealT = Math.min(1, Math.max(0, (rawPortal - 0.56) / 0.42));
+          const revealEased = easeInOutQuad(revealT);
+          innerEl.style.opacity = (0.35 + revealEased * 0.65).toFixed(3);
+          const innerScale = 0.96 + revealEased * 0.04;
           innerEl.style.transform = `scale(${innerScale.toFixed(4)})`;
         }
       }
 
-      // Centered ADVAYA logo PNG gleaming at the heart of the transitional sun
-      const portalLogo = portalLogoRef.current;
-      if (portalLogo) {
-        if (prefersReducedMotion || rawPortal <= 0.01 || rawPortal >= 0.68) {
-          portalLogo.style.opacity = '0';
-          portalLogo.style.visibility = 'hidden';
+      // GPU-composited Crimson Curtain wipe (matching About page transition)
+      const curtain = curtainRef.current;
+      const curtainEmblem = curtainEmblemRef.current;
+      const curtainHex = curtainHexRef.current;
+      if (curtain) {
+        const isCurtainVisible = !prefersReducedMotion && rawPortal > 0.002 && rawPortal < 0.998;
+        if (!isCurtainVisible) {
+          if (!curtainWasHidden) {
+            curtainWasHidden = true;
+            curtain.style.visibility = 'hidden';
+            curtain.style.transform =
+              rawPortal >= 0.998 ? 'translate3d(0, -104%, 0)' : 'translate3d(0, 104%, 0)';
+          }
         } else {
-          portalLogo.style.visibility = 'visible';
-          const logoFadeIn = Math.min(1, rawPortal / 0.12);
-          const logoFadeOut = Math.min(1, Math.max(0, (0.64 - rawPortal) / 0.22));
-          portalLogo.style.opacity = Math.min(logoFadeIn, logoFadeOut).toFixed(3);
-          const logoScale = 0.72 + Math.min(1, rawPortal / 0.64) * 0.48;
-          portalLogo.style.transform = `scale(${logoScale.toFixed(4)})`;
-        }
-      }
+          if (curtainWasHidden) {
+            curtainWasHidden = false;
+            curtain.style.visibility = 'visible';
+          }
 
-      const portalGraphic = portalGraphicRef.current;
-      const portalSvg = portalSvgRef.current;
-      const portalHex = portalHexRef.current;
-      if (portalGraphic && portalSvg) {
-        if (prefersReducedMotion || rawPortal <= 0.002 || rawPortal >= 0.998) {
-          portalGraphic.style.opacity = '0';
-          portalGraphic.style.visibility = 'hidden';
-        } else {
-          portalGraphic.style.visibility = 'visible';
-          // Smoothly ignite at scroll start, soften near full viewport clearance
-          const fadeIn = Math.min(1, rawPortal / 0.1);
-          const fadeOut = Math.min(1, (1 - rawPortal) / 0.12);
-          portalGraphic.style.opacity = Math.min(fadeIn, fadeOut).toFixed(3);
+          let curtainY = 0;
+          if (rawPortal < 0.42) {
+            const enterT = easeInOutCubic(rawPortal / 0.42);
+            curtainY = (1 - enterT) * 104;
+          } else if (rawPortal > 0.58) {
+            const leaveT = easeInOutCubic((rawPortal - 0.58) / 0.42);
+            curtainY = -leaveT * 104;
+          } else {
+            curtainY = 0;
+          }
+          curtain.style.transform = `translate3d(0, ${curtainY.toFixed(2)}%, 0)`;
 
-          // SVG crimson rim sits at r=136 in 400x400 viewBox -> scale tightly around revealRadius
-          const ringScale = Math.max(0.06, (revealRadius + 18) / 136);
-          const rotDeg = portalEased * 115;
-          portalSvg.style.transform = `scale(${ringScale.toFixed(4)}) rotate(${rotDeg.toFixed(1)}deg)`;
-          if (portalHex) {
-            portalHex.setAttribute('transform', `rotate(${(-rotDeg * 1.45).toFixed(1)} 200 200)`);
+          if (curtainEmblem) {
+            const fadeIn = Math.min(1, rawPortal / 0.24);
+            const fadeOut = Math.min(1, (1 - rawPortal) / 0.24);
+            const emblemOpacity = Math.min(fadeIn, fadeOut);
+            const emblemScale = 0.84 + Math.sin(rawPortal * Math.PI) * 0.16;
+            curtainEmblem.style.opacity = emblemOpacity.toFixed(3);
+            curtainEmblem.style.transform = `scale(${emblemScale.toFixed(4)})`;
+          }
+
+          if (curtainHex) {
+            const hexRot = -20 + rawPortal * 110;
+            curtainHex.style.transform = `rotate(${hexRot.toFixed(1)}deg)`;
           }
         }
       }
 
-      // Header color inversion & Coming Soon copy/logo ignition
-      const onLightSection = rawPortal >= 0.62;
+      // Header switches cleanly from cream (Hero & Curtain) to crimson right as curtain clears the header bar
+      const onLightSection = prefersReducedMotion ? rawPortal >= 0.5 : rawPortal >= 0.94;
       const showYear27 = rawPortal >= 0.52;
 
-      if (!hasReachedComingSoon.current && rawPortal >= 0.56) {
+      if (!hasReachedComingSoon.current && rawPortal >= 0.62) {
         hasReachedComingSoon.current = true;
         setComingSoonReached(true);
       }
@@ -346,66 +405,110 @@ export function HomeView({
         onScrollStateChange({ onLightSection, showYear27 });
       }
 
-      // Phase 2: Rotating 8-Ray Crimson Sun & Synchronized Beam Clip
+      // Phase 2: Rotating 8-Ray Crimson Sun (direct transform — zero :root CSS var recalc)
       const sunRotDeg = sunProgress * 720;
       const angleDeg = 145 + sunProgress * 720;
 
-      document.documentElement.style.setProperty('--sun-rot', `${sunRotDeg.toFixed(1)}deg`);
-      document.documentElement.style.setProperty('--sun-angle', `${angleDeg.toFixed(1)}deg`);
-
       const sunEl = sunSvgRef.current;
       if (sunEl) {
-        if (rawPortal < 0.85) {
-          if (invertedStageRef.current) {
-            invertedStageRef.current.style.clipPath =
-              'polygon(100% 33.33%, 100% 33.33%, 100% 33.33%)';
-          }
-          if (invertedFooterRef.current) {
-            invertedFooterRef.current.style.clipPath = 'polygon(0px 0px, 0px 0px, 0px 0px)';
-          }
-          if (invertedHeaderRef.current) {
-            invertedHeaderRef.current.style.clipPath = 'polygon(0px 0px, 0px 0px, 0px 0px)';
+        sunEl.style.transform = `rotate(${sunRotDeg.toFixed(1)}deg)`;
+
+        if (rawPortal < 0.88) {
+          if (beamWasActive) {
+            beamWasActive = false;
+            if (invertedStageRef.current) {
+              invertedStageRef.current.style.clipPath =
+                'polygon(100% 33.33%, 100% 33.33%, 100% 33.33%)';
+            }
+            if (invertedFooterRef.current) {
+              invertedFooterRef.current.style.clipPath = 'polygon(0px 0px, 0px 0px, 0px 0px)';
+            }
+            if (invertedHeaderRef.current) {
+              invertedHeaderRef.current.style.clipPath = 'polygon(0px 0px, 0px 0px, 0px 0px)';
+            }
           }
         } else {
-          const sunRect = sunEl.getBoundingClientRect();
-          const sunCenterX = sunRect.left + sunRect.width * 0.5;
-          const sunCenterY = sunRect.top + sunRect.height * 0.5;
+          beamWasActive = true;
           const rad1 = ((angleDeg - 24) * Math.PI) / 180;
           const rad2 = ((angleDeg + 24) * Math.PI) / 180;
-          const radiusPx = Math.max(2400, vw * 2.4);
+          const cos1 = Math.cos(rad1);
+          const sin1 = Math.sin(rad1);
+          const cos2 = Math.cos(rad2);
+          const sin2 = Math.sin(rad2);
+          const radiusPx = Math.max(2000, vw * 2.2);
 
-          applyBeamClip(invertedStageRef.current, sunCenterX, sunCenterY, rad1, rad2, radiusPx);
-          applyBeamClip(invertedFooterRef.current, sunCenterX, sunCenterY, rad1, rad2, radiusPx);
-          applyBeamClip(invertedHeaderRef.current, sunCenterX, sunCenterY, rad1, rad2, radiusPx);
+          // Exact math without getBoundingClientRect() thrashing
+          const sunLocalX = vw;
+          const sunLocalY = vh / 3;
+          const stickyTopInViewport = Math.min(0, stageTop + scrollable - scrollTop);
+          const sunViewportY = stickyTopInViewport + sunLocalY;
+
+          setBeamClip(
+            invertedStageRef.current,
+            sunLocalX,
+            sunLocalY,
+            cos1,
+            sin1,
+            cos2,
+            sin2,
+            radiusPx
+          );
+          setBeamClip(
+            invertedHeaderRef.current,
+            sunLocalX,
+            sunViewportY,
+            cos1,
+            sin1,
+            cos2,
+            sin2,
+            radiusPx
+          );
+
+          // Only update footer clipPath when footer is near/inside the viewport
+          if (scrollTop + vh > footerTop - 80) {
+            setBeamClip(
+              invertedFooterRef.current,
+              sunLocalX,
+              sunViewportY - (footerTop - scrollTop),
+              cos1,
+              sin1,
+              cos2,
+              sin2,
+              radiusPx
+            );
+          }
         }
+      }
+    };
+
+    const runSettle = () => {
+      cancelSettle();
+      if (prefersReducedMotion || !stageWrapperRef.current) return;
+      const { scrollable, stageTop } = metrics;
+      const portalEndY = stageTop + scrollable * PORTAL_SPLIT;
+      const y = scroller.scrollTop;
+      const rawPortal = (y - stageTop) / (scrollable * PORTAL_SPLIT);
+
+      if (rawPortal > 0.06 && rawPortal < 0.94) {
+        const targetY =
+          scrollDir === 'down'
+            ? rawPortal >= 0.16
+              ? portalEndY
+              : stageTop
+            : rawPortal <= 0.84
+              ? stageTop
+              : portalEndY;
+        scroller.scrollTo({ top: Math.round(targetY), behavior: 'smooth' });
       }
     };
 
     const scheduleSettle = () => {
       cancelSettle();
       if (prefersReducedMotion) return;
-      const stage = stageWrapperRef.current;
-      if (!stage) return;
-      const vh = scroller.clientHeight || window.innerHeight;
-      const scrollable = Math.max(1, stage.offsetHeight - vh);
-      const stageTop = stage.offsetTop;
-      const portalEndY = stageTop + scrollable * PORTAL_SPLIT;
-      const y = scroller.scrollTop;
-      const rawPortal = (y - stageTop) / (scrollable * PORTAL_SPLIT);
-
-      if (rawPortal > 0.08 && rawPortal < 0.92) {
-        settleTimer = window.setTimeout(() => {
-          const targetY =
-            scrollDir === 'down'
-              ? rawPortal >= 0.16
-                ? portalEndY
-                : stageTop
-              : rawPortal <= 0.84
-                ? stageTop
-                : portalEndY;
-          scroller.scrollTo({ top: Math.round(targetY), behavior: 'smooth' });
-        }, 320);
-      }
+      // On touch devices with scrollend support, wait for native momentum inertia to finish completely
+      if (!isFinePointer && supportsScrollEnd) return;
+      const delay = isFinePointer ? 280 : 600;
+      settleTimer = window.setTimeout(runSettle, delay);
     };
 
     const onScroll = () => {
@@ -418,7 +521,12 @@ export function HomeView({
       scheduleSettle();
     };
 
+    const onScrollEnd = () => {
+      if (!isFinePointer) runSettle();
+    };
+
     const onResize = () => {
+      measure();
       if (!rafId) rafId = requestAnimationFrame(updateStageOnScroll);
     };
 
@@ -426,9 +534,14 @@ export function HomeView({
     if (typeof ResizeObserver !== 'undefined') {
       ro = new ResizeObserver(onResize);
       ro.observe(scroller);
+      if (footerRef.current) ro.observe(footerRef.current);
     }
 
+    measure();
     scroller.addEventListener('scroll', onScroll, { passive: true });
+    if (supportsScrollEnd) {
+      scroller.addEventListener('scrollend', onScrollEnd, { passive: true });
+    }
     window.addEventListener('resize', onResize, { passive: true });
     window.addEventListener('orientationchange', onResize, { passive: true });
     scroller.addEventListener('wheel', cancelSettle, { passive: true });
@@ -442,6 +555,9 @@ export function HomeView({
       ro?.disconnect();
       if (rafId) cancelAnimationFrame(rafId);
       scroller.removeEventListener('scroll', onScroll);
+      if (supportsScrollEnd) {
+        scroller.removeEventListener('scrollend', onScrollEnd);
+      }
       window.removeEventListener('resize', onResize);
       window.removeEventListener('orientationchange', onResize);
       scroller.removeEventListener('wheel', cancelSettle);
@@ -454,7 +570,7 @@ export function HomeView({
   return (
     <>
       <main>
-        {/* UNIFIED SCROLL-SCRUBBED STAGE: FULL-BLEED HERO -> SUN-BURST APERTURE -> COMING SOON */}
+        {/* UNIFIED SCROLL-SCRUBBED STAGE: FULL-BLEED HERO -> CRIMSON CURTAIN -> COMING SOON */}
         <section
           ref={stageWrapperRef}
           id="hero"
@@ -470,7 +586,7 @@ export function HomeView({
           />
 
           <div
-            className="sticky top-0 w-full overflow-hidden"
+            className="gpu-layer sticky top-0 w-full overflow-hidden"
             style={{ height: 'var(--app-vh, 100%)' }}
           >
             {/* LAYER 0: FULL-BLEED HERO */}
@@ -481,7 +597,7 @@ export function HomeView({
               {/* Hero Background Video (Controller-Free Autoplay with Poster Fallback) */}
               <div
                 ref={heroBgRef}
-                className="absolute inset-0 z-0 pointer-events-none overflow-hidden will-change-transform"
+                className="gpu-layer absolute inset-0 z-0 pointer-events-none overflow-hidden will-change-transform"
                 aria-hidden="true"
               >
                 {!heroVideoFailed ? (
@@ -521,12 +637,12 @@ export function HomeView({
                   <AdvayaLogo
                     variant="cream"
                     alt="ADVAYA"
-                    className={`w-24 h-36 sm:w-28 sm:h-40 md:w-32 md:h-44 lg:w-40 lg:h-56 object-contain shrink-0 drop-shadow-[0_12px_32px_rgba(18,17,16,0.75)] ${
+                    className={`w-24 h-36 sm:w-28 sm:h-40 md:w-32 md:h-44 lg:w-40 lg:h-56 object-contain shrink-0 md:drop-shadow-[0_12px_32px_rgba(18,17,16,0.75)] ${
                       heroReady ? 'hero-cold-logo' : 'hero-cold-idle'
                     }`}
                   />
                   <h1
-                    className={`font-display text-display-xl uppercase text-poster-cream tracking-tight leading-none drop-shadow-[0_8px_24px_rgba(18,17,16,0.65)] whitespace-nowrap ${
+                    className={`font-display text-display-xl uppercase text-poster-cream tracking-tight leading-none [text-shadow:0_6px_20px_rgba(18,17,16,0.68)] whitespace-nowrap ${
                       heroReady ? 'hero-cold-title' : 'hero-cold-idle'
                     }`}
                     style={{ fontSize: 'clamp(4.5rem, 11vw, 11rem)', lineHeight: 0.85 }}
@@ -538,7 +654,7 @@ export function HomeView({
                 {/* Poster Subtitle Stack directly under logo '27 (straight, non-italic style) */}
                 <div className="flex flex-col items-center text-center gap-2.5 md:gap-3 w-full">
                   <p
-                    className={`font-display uppercase not-italic tracking-wide text-poster-cream leading-tight drop-shadow-[0_4px_16px_rgba(0,0,0,0.85)] flex flex-nowrap items-center justify-center gap-x-1.5 sm:gap-x-2.5 whitespace-nowrap ${
+                    className={`font-display uppercase not-italic tracking-wide text-poster-cream leading-tight [text-shadow:0_4px_14px_rgba(0,0,0,0.85)] flex flex-nowrap items-center justify-center gap-x-1.5 sm:gap-x-2.5 whitespace-nowrap ${
                       heroReady ? 'hero-cold-label' : 'hero-cold-idle'
                     }`}
                     style={{ fontSize: 'clamp(0.95rem, 4.4vw, 2.35rem)', lineHeight: 1.05 }}
@@ -559,7 +675,7 @@ export function HomeView({
                       aria-hidden="true"
                       className="hidden sm:block h-px w-8 md:w-14 bg-poster-signal/85 shrink-0"
                     />
-                    <p className="font-mono text-label-sm md:text-[0.8125rem] uppercase tracking-[0.2em] text-poster-cream/95 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] bg-light-inverse-surface/55 backdrop-blur-[2px] px-3 py-1">
+                    <p className="font-mono text-label-sm md:text-[0.8125rem] uppercase tracking-[0.2em] text-poster-cream/95 [text-shadow:0_2px_10px_rgba(0,0,0,0.9)] bg-light-inverse-surface/75 md:bg-light-inverse-surface/55 md:backdrop-blur-[2px] px-3 py-1">
                       GOVERNMENT ENGINEERING COLLEGE IDUKKI
                     </p>
                     <span
@@ -585,102 +701,25 @@ export function HomeView({
               </div>
             </div>
 
-            {/* LAYER 1: ROTATING CRIMSON SUN-BURST & HEX CONTOUR APERTURE ILLUSTRATION */}
-            <div
-              ref={portalGraphicRef}
-              aria-hidden="true"
-              className="portal-sun-graphic pointer-events-none absolute inset-0 z-10 flex items-center justify-center"
-              style={{ opacity: 0, visibility: 'hidden' }}
-            >
-              <svg
-                ref={portalSvgRef}
-                className="w-[400px] h-[400px] shrink-0 overflow-visible"
-                viewBox="0 0 400 400"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                {/* Alternating 16-ray poster sun starburst radiating ahead of the opening cream iris */}
-                {Array.from({ length: 16 }).map((_, i) => {
-                  const angle = i * 22.5;
-                  const isSignal = i % 2 === 0;
-                  return (
-                    <path
-                      key={i}
-                      d={
-                        isSignal
-                          ? 'M195 72 L198 14 Q200 10 202 14 L205 72 Z'
-                          : 'M194 74 L197 34 Q200 30 203 34 L206 74 Z'
-                      }
-                      fill={isSignal ? '#D91E18' : '#6E0D0D'}
-                      transform={angle ? `rotate(${angle} 200 200)` : undefined}
-                    />
-                  );
-                })}
-
-                {/* Counter-rotating hexagonal architectural contour ring (echoes the Preloader mark) */}
-                <g ref={portalHexRef}>
-                  <polygon
-                    points="200,46 333,123 333,277 200,354 67,277 67,123"
-                    stroke="#F3E9D2"
-                    strokeWidth="1.25"
-                    strokeOpacity="0.6"
-                    fill="none"
-                  />
-                  <polygon
-                    points="200,56 325,128 325,272 200,344 75,272 75,128"
-                    stroke="#D91E18"
-                    strokeWidth="0.9"
-                    strokeOpacity="0.55"
-                    fill="none"
-                  />
-                </g>
-
-                {/* Crisp crimson rim disc framing the exact expanding Coming Soon edge */}
-                <circle cx="200" cy="200" r="136" fill="#6E0D0D" />
-                <circle
-                  cx="200"
-                  cy="200"
-                  r="142"
-                  stroke="#D91E18"
-                  strokeWidth="1.25"
-                  strokeOpacity="0.85"
-                />
-              </svg>
-            </div>
-
-            {/* LAYER 2: COMING SOON STAGE (revealed smoothly through the sun-burst aperture) */}
+            {/* LAYER 1: COMING SOON STAGE (swapped cleanly behind the Crimson Curtain) */}
             <div
               ref={comingSoonRevealRef}
-              className="portal-reveal-layer absolute inset-0 z-20 bg-poster-cream text-light-on-surface overflow-hidden"
-              style={{ clipPath: 'circle(0px at 50% 50%)', pointerEvents: 'none' }}
+              className="gpu-layer absolute inset-0 z-10 bg-poster-cream text-light-on-surface overflow-hidden"
+              style={{ visibility: 'hidden', opacity: 0, pointerEvents: 'none' }}
             >
-              {/* Centered ADVAYA Logo PNG sitting at the exact heart of the transitional sun */}
-              <div
-                ref={portalLogoRef}
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center will-change-transform"
-                style={{ opacity: 0, visibility: 'hidden' }}
-              >
-                <AdvayaLogo
-                  variant="crimson"
-                  alt=""
-                  ariaHidden
-                  className="w-24 h-36 sm:w-28 sm:h-40 md:w-32 md:h-44 lg:w-40 lg:h-52 object-contain drop-shadow-[0_10px_28px_rgba(110,13,13,0.18)]"
-                />
-              </div>
-
               <div
                 ref={comingSoonInnerRef}
                 className="relative w-full h-full will-change-transform"
-                style={{ transform: 'scale(0.9)', opacity: 0 }}
+                style={{ transform: 'scale(0.96)', opacity: 0.35 }}
               >
                 <div
                   ref={comingSoonStageRef}
                   className="relative w-full h-full flex flex-col justify-between"
                 >
-                  {/* Interactive Dotted Grain Projection Canvas */}
+                  {/* Interactive Dotted Grain Projection Canvas (runs only when Coming Soon is visible) */}
                   <GrainCanvas
                     containerRef={comingSoonStageRef}
+                    active={grainActive}
                     className="pointer-events-none absolute inset-0 z-0 w-full h-full opacity-65 [mask-image:linear-gradient(to_bottom,transparent_0%,black_16%,black_88%,transparent_100%)]"
                   />
 
@@ -809,12 +848,57 @@ export function HomeView({
                 </div>
               </div>
             </div>
+
+            {/* LAYER 2: GPU-COMPOSITED CRIMSON CURTAIN & HEX EMBLEM (matches About transition) */}
+            <div
+              ref={curtainRef}
+              aria-hidden="true"
+              className="hero-curtain-layer pointer-events-none absolute inset-0 z-40 bg-poster-crimson flex items-center justify-center overflow-hidden"
+              style={{ visibility: 'hidden', transform: 'translate3d(0, 104%, 0)' }}
+            >
+              {/* Crisp signal-red leading and trailing accent bars */}
+              <span className="absolute top-0 left-0 right-0 h-[3px] bg-poster-signal" />
+              <span className="absolute bottom-0 left-0 right-0 h-[3px] bg-poster-signal" />
+
+              <div
+                ref={curtainEmblemRef}
+                className="relative flex items-center justify-center w-40 h-40 md:w-48 md:h-48 will-change-transform"
+                style={{ opacity: 0, transform: 'scale(0.84)' }}
+              >
+                <svg
+                  ref={curtainHexRef}
+                  className="absolute inset-0 w-full h-full will-change-transform"
+                  viewBox="0 0 160 160"
+                  fill="none"
+                >
+                  <polygon
+                    points="80,8 142,44 142,116 80,152 18,116 18,44"
+                    stroke="#F3E9D2"
+                    strokeWidth="1.25"
+                    strokeOpacity="0.45"
+                  />
+                  <polygon
+                    points="80,18 134,49 134,111 80,142 26,111 26,49"
+                    stroke="#D91E18"
+                    strokeWidth="1"
+                    strokeOpacity="0.65"
+                  />
+                </svg>
+                <AdvayaLogo
+                  variant="cream"
+                  alt=""
+                  ariaHidden
+                  className="w-16 h-24 md:w-20 md:h-28 object-contain"
+                />
+              </div>
+            </div>
           </div>
         </section>
       </main>
 
       {/* SECTION 3: MINIMAL FOOTER WITH RIGHT-BOTTOM COLLEGE CUTOUT & COLOR INVERSION LAYER */}
       <footer
+        ref={footerRef}
         id="contact"
         className="relative overflow-hidden bg-poster-cream text-light-on-surface pt-12 md:pt-14 lg:pt-20 pb-0 md:pb-8 px-4 md:px-8 lg:px-12"
       >
